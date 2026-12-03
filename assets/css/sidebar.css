@@ -1,0 +1,354 @@
+/* ═══════════════════════════════════════════════════════════
+   Sidebar - Minimal
+   ═══════════════════════════════════════════════════════════ */
+
+:root {
+    --sb-width: 240px;
+    --sb-width-collapsed: 72px;
+    --sb-bg: linear-gradient(180deg, #1e3a5f 0%, #0f2440 100%);
+    --sb-text: rgba(255, 255, 255, 0.75);
+    --sb-text-hover: #fff;
+    --sb-active-bg: rgba(255, 255, 255, 0.12);
+    --sb-active-border: #0d6efd;
+    --sb-transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-bs-theme="dark"] {
+    --sb-bg: linear-gradient(180deg, #0d1b2a 0%, #1b263b 100%);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Sidebar base
+   ═══════════════════════════════════════════════════════════ */
+.sidebar {
+    width: var(--sb-width);
+    height: 100vh;
+    background: var(--sb-bg);
+    color: #fff;
+    position: fixed;
+    top: 0;
+    right: 0;
+    z-index: 1030;
+    transition: width var(--sb-transition), transform var(--sb-transition);
+    display: flex;
+    flex-direction: column;
+    box-shadow: -4px 0 24px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+}
+
+/* ─── Collapsed state ─── */
+body.sidebar-collapsed .sidebar {
+    width: var(--sb-width-collapsed);
+}
+
+body.sidebar-collapsed .sb-brand-text,
+body.sidebar-collapsed .sb-group-label,
+body.sidebar-collapsed .sb-link span,
+body.sidebar-collapsed .sb-badge,
+body.sidebar-collapsed .sb-footer-info {
+    display: none;
+}
+
+body.sidebar-collapsed .sb-link {
+    justify-content: center;
+    padding: 0.75rem;
+}
+
+body.sidebar-collapsed .sb-link i {
+    margin: 0;
+}
+
+body.sidebar-collapsed .sb-brand {
+    justify-content: center;
+    padding: 1.25rem 0.5rem;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Brand
+   ═══════════════════════════════════════════════════════════ */
+.sb-brand {
+    padding: 1.25rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    position: relative;
+    min-height: 76px;
+}
+
+.sb-brand-logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #0d6efd, #6c11c9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.35);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.sb-brand-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.sb-brand-name {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    letter-spacing: -0.01em;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Collapse toggle
+   ═══════════════════════════════════════════════════════════ */
+.sb-toggle {
+    position: absolute;
+    top: 1.5rem;
+    left: 0.75rem;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    padding: 0;
+}
+
+.sb-toggle:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+body.sidebar-collapsed .sb-toggle i {
+    transform: rotate(180deg);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Nav
+   ═══════════════════════════════════════════════════════════ */
+.sb-nav {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 1rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.sb-nav::-webkit-scrollbar {
+    width: 4px;
+}
+
+.sb-nav::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 100px;
+}
+
+.sb-group {
+    padding: 0.25rem 0;
+}
+
+.sb-group-label {
+    padding: 0.5rem 1.25rem 0.4rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.4);
+    white-space: nowrap;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Links
+   ═══════════════════════════════════════════════════════════ */
+.sb-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 1.1rem;
+    margin: 0 0.5rem;
+    border-radius: 10px;
+    color: var(--sb-text);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: all 0.2s;
+    position: relative;
+    white-space: nowrap;
+}
+
+.sb-link i {
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+    color: rgba(255, 255, 255, 0.6);
+    transition: color 0.2s;
+}
+
+.sb-link span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sb-link:hover {
+    color: var(--sb-text-hover);
+    background: rgba(255, 255, 255, 0.08);
+    text-decoration: none;
+}
+
+.sb-link:hover i {
+    color: #fff;
+}
+
+.sb-link.active {
+    background: var(--sb-active-bg);
+    color: #fff;
+    font-weight: 600;
+}
+
+.sb-link.active i {
+    color: #fff;
+}
+
+.sb-link.active::before {
+    content: '';
+    position: absolute;
+    right: -8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 60%;
+    background: var(--sb-active-border);
+    border-radius: 3px 0 0 3px;
+    box-shadow: 0 0 12px rgba(13, 110, 253, 0.8);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Footer (copyright only)
+   ═══════════════════════════════════════════════════════════ */
+.sb-footer {
+    padding: 0.85rem 0.5rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    text-align: center;
+    margin-top: auto;
+}
+
+.sb-footer-info {
+    font-size: 0.7rem;
+    color: rgba(255, 255, 255, 0.35);
+    white-space: nowrap;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Badge
+   ═══════════════════════════════════════════════════════════ */
+.sb-badge {
+    background: linear-gradient(135deg, #dc3545, #b02a37);
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 0.1rem 0.4rem;
+    border-radius: 100px;
+    min-width: 18px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(220, 53, 69, 0.4);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Main wrapper
+   ═══════════════════════════════════════════════════════════ */
+.main-wrapper {
+    margin-right: var(--sb-width);
+    transition: margin-right var(--sb-transition);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+body.sidebar-collapsed .main-wrapper {
+    margin-right: var(--sb-width-collapsed);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Backdrop (mobile)
+   ═══════════════════════════════════════════════════════════ */
+.sb-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(4px);
+    z-index: 1029;
+    opacity: 0;
+    transition: opacity 0.25s;
+}
+
+.sb-backdrop.show {
+    display: block;
+    opacity: 1;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Mobile
+   ═══════════════════════════════════════════════════════════ */
+@media (max-width: 991px) {
+    .sidebar {
+        transform: translateX(100%);
+        width: var(--sb-width);
+    }
+
+    .sidebar.show-mobile {
+        transform: translateX(0);
+    }
+
+    .main-wrapper {
+        margin-right: 0 !important;
+    }
+
+    .sb-toggle {
+        display: none;
+    }
+
+    body.sidebar-collapsed .sidebar {
+        width: var(--sb-width);
+    }
+
+    body.sidebar-collapsed .sb-brand-text,
+    body.sidebar-collapsed .sb-group-label,
+    body.sidebar-collapsed .sb-link span,
+    body.sidebar-collapsed .sb-badge,
+    body.sidebar-collapsed .sb-footer-info {
+        display: block;
+    }
+
+    body.sidebar-collapsed .sb-link {
+        justify-content: flex-start;
+        padding: 0.7rem 1.1rem;
+    }
+
+    body.sidebar-collapsed .sb-brand {
+        justify-content: flex-start;
+        padding: 1.25rem 1rem;
+    }
+}

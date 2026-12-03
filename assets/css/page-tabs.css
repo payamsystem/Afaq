@@ -1,0 +1,100 @@
+/* ═══════════════════════════════════════════════════════════
+   Page Tabs - Modern Segmented Control
+   ═══════════════════════════════════════════════════════════ */
+
+.page-tabs-wrapper {
+    display: flex;
+    justify-content: center;
+    margin: -1.5rem 0 1.5rem;
+    position: relative;
+    z-index: 5;
+}
+
+.page-tabs {
+    display: inline-flex;
+    gap: 4px;
+    background: var(--ds-surface, #fff);
+    border: 1px solid var(--ds-border, #e2e8f0);
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+    position: relative;
+}
+
+.page-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 1.25rem;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ds-text-muted, #64748b);
+    text-decoration: none;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    white-space: nowrap;
+    position: relative;
+}
+
+.page-tab i {
+    font-size: 1.05rem;
+    transition: color 0.2s;
+}
+
+.page-tab:hover {
+    color: var(--ds-text, #0f172a);
+    background: var(--ds-bg, #f8fafc);
+}
+
+.page-tab.active {
+    color: #fff;
+    background: linear-gradient(135deg, #0d6efd 0%, #6c11c9 100%);
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.35);
+}
+
+.page-tab.active i {
+    color: #fff;
+}
+
+.page-tab .badge {
+    background: rgba(255, 255, 255, 0.25);
+    color: inherit;
+    font-size: 0.7rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 100px;
+    font-weight: 700;
+}
+
+.page-tab.active .badge {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+/* Mobile */
+@media (max-width: 576px) {
+    .page-tabs-wrapper {
+        margin: -1rem 0 1rem;
+    }
+    
+    .page-tab {
+        padding: 0.5rem 0.85rem;
+        font-size: 0.82rem;
+    }
+    
+    .page-tab i {
+        font-size: 0.95rem;
+    }
+    
+    .page-tab span.tab-label {
+        display: none;
+    }
+    
+    .page-tab .tab-label-mobile {
+        display: inline;
+    }
+}
+
+@media (min-width: 577px) {
+    .page-tab .tab-label-mobile {
+        display: none;
+    }
+}

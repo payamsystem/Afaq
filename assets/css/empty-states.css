@@ -1,0 +1,242 @@
+/* ═══════════════════════════════════════════════════════════
+   Empty States - Premium
+   ═══════════════════════════════════════════════════════════ */
+
+.empty-state {
+    text-align: center;
+    padding: 3.5rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+}
+
+/* ─── Icon wrapper with gradient ─── */
+.empty-icon-wrapper {
+    width: 120px;
+    height: 120px;
+    margin: 0 auto 1.5rem;
+    border-radius: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    font-size: 3rem;
+    color: #fff;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    animation: emptyFloat 4s ease-in-out infinite;
+}
+
+.empty-icon-wrapper::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 40px;
+    background: inherit;
+    opacity: 0.3;
+    filter: blur(20px);
+    z-index: -1;
+}
+
+.empty-icon-wrapper::after {
+    content: '';
+    position: absolute;
+    top: 10%;
+    left: 15%;
+    width: 40%;
+    height: 40%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,.4), transparent 70%);
+    pointer-events: none;
+}
+
+@keyframes emptyFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+}
+
+/* ─── Accent colors ─── */
+.empty-icon-wrapper.accent-primary   { background: linear-gradient(135deg, #0d6efd 0%, #6c11c9 100%); }
+.empty-icon-wrapper.accent-success   { background: linear-gradient(135deg, #198754 0%, #0dcaf0 100%); }
+.empty-icon-wrapper.accent-warning   { background: linear-gradient(135deg, #f59e0b 0%, #ec4899 100%); }
+.empty-icon-wrapper.accent-info      { background: linear-gradient(135deg, #0dcaf0 0%, #0d6efd 100%); }
+.empty-icon-wrapper.accent-danger    { background: linear-gradient(135deg, #dc3545 0%, #f59e0b 100%); }
+.empty-icon-wrapper.accent-secondary { background: linear-gradient(135deg, #6c757d 0%, #495057 100%); }
+
+/* ─── Floating sparkles ─── */
+.empty-sparkle {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    color: inherit;
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+.empty-sparkle.sp-1 {
+    top: 15%;
+    right: -15px;
+    animation: sparkleFloat 3s ease-in-out infinite;
+    background: #ffc107;
+    box-shadow: 0 0 10px rgba(255, 193, 7, 0.8);
+}
+
+.empty-sparkle.sp-2 {
+    bottom: 15%;
+    left: -15px;
+    width: 10px;
+    height: 10px;
+    animation: sparkleFloat 3s ease-in-out infinite 1s;
+    background: #0dcaf0;
+    box-shadow: 0 0 10px rgba(13, 202, 240, 0.8);
+}
+
+.empty-sparkle.sp-3 {
+    top: 40%;
+    left: -25px;
+    width: 6px;
+    height: 6px;
+    animation: sparkleFloat 4s ease-in-out infinite 0.5s;
+    background: #ec4899;
+    box-shadow: 0 0 8px rgba(236, 72, 153, 0.8);
+}
+
+.empty-sparkle.sp-4 {
+    bottom: 30%;
+    right: -20px;
+    width: 7px;
+    height: 7px;
+    animation: sparkleFloat 3.5s ease-in-out infinite 1.5s;
+    background: #198754;
+    box-shadow: 0 0 8px rgba(25, 135, 84, 0.8);
+}
+
+@keyframes sparkleFloat {
+    0%, 100% { 
+        transform: translate(0, 0) scale(1);
+        opacity: 0.6;
+    }
+    50% { 
+        transform: translate(6px, -10px) scale(1.3);
+        opacity: 1;
+    }
+}
+
+/* ─── Title & message ─── */
+.empty-title {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--ds-text);
+    margin: 0 0 0.5rem;
+    letter-spacing: -0.02em;
+}
+
+.empty-message {
+    color: var(--ds-text-muted);
+    font-size: 0.92rem;
+    line-height: 1.7;
+    max-width: 420px;
+    margin: 0 auto 1.75rem;
+}
+
+/* ─── Action button ─── */
+.empty-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.75rem;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    text-decoration: none;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+.empty-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+    color: #fff;
+}
+
+.empty-btn.accent-primary   { background: linear-gradient(135deg, #0d6efd 0%, #6c11c9 100%); }
+.empty-btn.accent-success   { background: linear-gradient(135deg, #198754 0%, #0dcaf0 100%); }
+.empty-btn.accent-warning   { background: linear-gradient(135deg, #f59e0b 0%, #ec4899 100%); }
+.empty-btn.accent-info      { background: linear-gradient(135deg, #0dcaf0 0%, #0d6efd 100%); }
+.empty-btn.accent-danger    { background: linear-gradient(135deg, #dc3545 0%, #f59e0b 100%); }
+.empty-btn.accent-secondary { background: linear-gradient(135deg, #6c757d 0%, #495057 100%); }
+
+/* ─── Outline variant ─── */
+.empty-btn.outline {
+    background: transparent;
+    color: var(--ds-text);
+    border: 2px solid var(--ds-border);
+    box-shadow: none;
+}
+.empty-btn.outline:hover {
+    background: var(--ds-bg);
+    border-color: var(--ds-primary);
+    color: var(--ds-primary);
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.15);
+}
+
+/* ─── Decorative background pattern ─── */
+.empty-state::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle at 20% 30%, rgba(13, 110, 253, 0.04) 0%, transparent 50%),
+                      radial-gradient(circle at 80% 70%, rgba(108, 17, 201, 0.04) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.empty-state > * {
+    position: relative;
+    z-index: 1;
+}
+
+/* ─── Small variant (for panels) ─── */
+.empty-state.small {
+    padding: 2rem 1rem;
+}
+
+.empty-state.small .empty-icon-wrapper {
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
+    font-size: 1.8rem;
+    margin-bottom: 1rem;
+}
+
+.empty-state.small .empty-title {
+    font-size: 1rem;
+}
+
+.empty-state.small .empty-message {
+    font-size: 0.85rem;
+    margin-bottom: 1rem;
+}
+
+.empty-state.small .empty-btn {
+    padding: 0.55rem 1.25rem;
+    font-size: 0.85rem;
+}
+
+/* ─── Dark mode ─── */
+[data-bs-theme="dark"] .empty-state::before {
+    background-image: radial-gradient(circle at 20% 30%, rgba(13, 110, 253, 0.08) 0%, transparent 50%),
+                      radial-gradient(circle at 80% 70%, rgba(108, 17, 201, 0.08) 0%, transparent 50%);
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 576px) {
+    .empty-state { padding: 2.5rem 1rem; }
+    .empty-icon-wrapper { width: 90px; height: 90px; border-radius: 24px; font-size: 2.2rem; }
+    .empty-title { font-size: 1.1rem; }
+    .empty-message { font-size: 0.85rem; }
+}

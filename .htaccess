@@ -1,0 +1,39 @@
+# امنیت پایه پروژه دفتر کار من
+
+# جلوگیری از لیست شدن پوشه‌ها
+Options -Indexes
+
+# محافظت از فایل‌های حساس
+<FilesMatch "^(config\.php|database\.sql|error_log|\.htaccess|README\.md)$">
+    Require all denied
+</FilesMatch>
+
+# محافظت از پوشه includes
+RewriteEngine On
+RewriteRule ^includes/ - [F,L]
+RewriteRule ^admin/error_log$ - [F,L]
+
+# جلوگیری از اجرای PHP در uploads
+<IfModule mod_rewrite.c>
+    RewriteRule ^uploads/.*\.(php|phtml|php3|php4|php5|phar)$ - [F,L]
+</IfModule>
+
+<Directory "uploads">
+    php_flag engine off
+    <FilesMatch "\.(php|phtml|php3|php4|php5|phar)$">
+        Require all denied
+    </FilesMatch>
+</Directory>
+
+# هدرهای امنیتی ساده
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|woff2|woff|ttf|svg|png|jpg)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>

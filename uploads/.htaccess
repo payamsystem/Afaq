@@ -1,0 +1,29 @@
+# ═══════════════════════════════════════════════════════════
+# امنیت پوشه‌ی آپلود
+# هیچ فایل اجرایی نباید در این پوشه اجرا شود
+# ═══════════════════════════════════════════════════════════
+
+# غیرفعال کردن اجرای PHP
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+
+# بلاک کردن دسترسی به فایل‌های اجرایی
+<FilesMatch "\.(php|php3|php4|php5|php7|php8|phtml|phar|pl|py|cgi|sh|asp|aspx|jsp)$">
+    Require all denied
+</FilesMatch>
+
+# جلوگیری از اجرای هر اسکریپتی
+Options -ExecCGI -Indexes
+AddHandler cgi-script .php .phtml .php3 .php4 .php5 .php7 .php8 .pl .py .jsp .asp .aspx .sh .cgi
+
+# ذخیره‌ی فایل به‌صورت دانلود، نه اجرا
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

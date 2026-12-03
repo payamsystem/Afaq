@@ -1,0 +1,46 @@
+
+{
+    "manifest_version": "1.0",
+    "id": "todos",
+    "name": "مدیریت کارها",
+    "description": "مدیریت وظایف، اولویت‌ها، مهلت‌ها و کارهای تکرارشونده",
+    "version": "1.0.0",
+    "type": "module",
+
+    "compatibility": {
+        "core_min": "1.0.0",
+        "core_max": null
+    },
+
+    "dependencies": [],
+
+    "capabilities": [
+        "timeline.provider"
+    ],
+
+    "permissions": [
+        "todos.view",
+        "todos.create",
+        "todos.edit",
+        "todos.delete",
+        "todos.complete"
+    ],
+
+    "providers": {
+        "timeline": "App\\Modules\\Todos\\TodosTimelineProvider"
+    },
+
+    "frontend": {
+        "enabled": true,
+        "entry": null,
+        "routes": []
+    },
+
+    "database": {
+        "migrations": "Database/Migrations"
+    },
+
+    "settings": {
+        "enabled": true
+    }
+}

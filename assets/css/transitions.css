@@ -1,0 +1,272 @@
+/* ═══════════════════════════════════════════════════════════
+   Page Transitions & Micro-interactions
+   ═══════════════════════════════════════════════════════════ */
+
+/* ─── Page fade-in ─── */
+@keyframes pageIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+body {
+    animation: pageIn 0.2s ease-out both;
+    animation-fill-mode: forwards;
+}
+
+/* ─── Loading bar ─── */
+.page-loading-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    z-index: 99999;
+    pointer-events: none;
+    background: transparent;
+}
+
+.page-loading-bar::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, #0d6efd, #6c11c9, #0dcaf0);
+    border-radius: 0 100px 100px 0;
+    box-shadow: 0 0 10px rgba(13, 110, 253, 0.6);
+    transition: width 0.3s ease;
+}
+
+.page-loading-bar.active::before {
+    width: 20%;
+    animation: loadingBar 1.5s ease-out forwards;
+}
+
+@keyframes loadingBar {
+    0%   { width: 0; }
+    25%  { width: 40%; }
+    50%  { width: 60%; }
+    75%  { width: 80%; }
+    100% { width: 90%; }
+}
+
+.page-loading-bar.done::before {
+    width: 100%;
+    opacity: 0;
+    transition: width 0.2s ease, opacity 0.3s ease;
+}
+
+/* ─── List item stagger ─── */
+@keyframes staggerIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.td-item,
+.nt-card,
+.hb-card,
+.ev-item,
+.rm-card,
+.ct-card,
+.au-row,
+.ag-card,
+.sc-group,
+.at-row {
+    animation: staggerIn 0.3s ease-out both;
+}
+
+/* Stagger delays for first 6 items */
+.td-item:nth-child(1), .nt-card:nth-child(1), .hb-card:nth-child(1),
+.ev-item:nth-child(1), .rm-card:nth-child(1), .ct-card:nth-child(1),
+.au-row:nth-child(1), .ag-card:nth-child(1), .sc-group:nth-child(1),
+.at-row:nth-child(1) {
+    animation-delay: 0.02s;
+}
+
+.td-item:nth-child(2), .nt-card:nth-child(2), .hb-card:nth-child(2),
+.ev-item:nth-child(2), .rm-card:nth-child(2), .ct-card:nth-child(2),
+.au-row:nth-child(2), .ag-card:nth-child(2), .sc-group:nth-child(2),
+.at-row:nth-child(2) {
+    animation-delay: 0.06s;
+}
+
+.td-item:nth-child(3), .nt-card:nth-child(3), .hb-card:nth-child(3),
+.ev-item:nth-child(3), .rm-card:nth-child(3), .ct-card:nth-child(3),
+.au-row:nth-child(3), .ag-card:nth-child(3), .sc-group:nth-child(3),
+.at-row:nth-child(3) {
+    animation-delay: 0.10s;
+}
+
+.td-item:nth-child(4), .nt-card:nth-child(4), .hb-card:nth-child(4),
+.ev-item:nth-child(4), .rm-card:nth-child(4), .ct-card:nth-child(4),
+.au-row:nth-child(4), .ag-card:nth-child(4), .sc-group:nth-child(4),
+.at-row:nth-child(4) {
+    animation-delay: 0.14s;
+}
+
+.td-item:nth-child(5), .nt-card:nth-child(5), .hb-card:nth-child(5),
+.ev-item:nth-child(5), .rm-card:nth-child(5), .ct-card:nth-child(5),
+.au-row:nth-child(5), .ag-card:nth-child(5), .sc-group:nth-child(5),
+.at-row:nth-child(5) {
+    animation-delay: 0.18s;
+}
+
+.td-item:nth-child(6), .nt-card:nth-child(6), .hb-card:nth-child(6),
+.ev-item:nth-child(6), .rm-card:nth-child(6), .ct-card:nth-child(6),
+.au-row:nth-child(6), .ag-card:nth-child(6), .sc-group:nth-child(6),
+.at-row:nth-child(6) {
+    animation-delay: 0.22s;
+}
+
+/* Items beyond 6 - no delay */
+.td-item:nth-child(n+7), .nt-card:nth-child(n+7), .hb-card:nth-child(n+7),
+.ev-item:nth-child(n+7), .rm-card:nth-child(n+7), .ct-card:nth-child(n+7),
+.au-row:nth-child(n+7), .ag-card:nth-child(n+7), .sc-group:nth-child(n+7),
+.at-row:nth-child(n+7) {
+    animation-delay: 0.24s;
+}
+
+/* ─── Button micro-interactions ─── */
+.btn {
+    transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.btn:active {
+    transform: scale(0.97);
+}
+
+/* ─── Card hover lift ─── */
+.card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+/* ─── Modal entrance ─── */
+.modal.fade .modal-dialog {
+    transform: scale(0.94) translateY(12px);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.modal.show .modal-dialog {
+    transform: scale(1) translateY(0);
+}
+
+.modal-backdrop.fade {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.modal-backdrop.show {
+    opacity: 0.55;
+}
+
+/* ─── Dropdown animation ─── */
+@keyframes dropdownIn {
+    from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.dropdown-menu.show {
+    animation: dropdownIn 0.15s ease-out;
+    transform-origin: top center;
+}
+
+/* ─── Scroll to top button ─── */
+.scroll-top-btn {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 1.5rem;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0d6efd, #6c11c9);
+    color: #fff;
+    border: none;
+    font-size: 1.1rem;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(13, 110, 253, 0.4);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(20px) scale(0.8);
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 1020;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.scroll-top-btn.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+}
+
+.scroll-top-btn:hover {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 8px 24px rgba(13, 110, 253, 0.5);
+    color: #fff;
+}
+
+.scroll-top-btn:active {
+    transform: translateY(-1px) scale(0.98);
+}
+
+/* ─── Focus ring pulse ─── */
+@keyframes focusRing {
+    from { box-shadow: 0 0 0 0 rgba(13, 110, 253, 0.4); }
+    to   { box-shadow: 0 0 0 6px rgba(13, 110, 253, 0); }
+}
+
+.form-control:focus,
+.form-select:focus {
+    animation: focusRing 0.5s ease-out;
+}
+
+/* ─── Hover underline for links ─── */
+a:not(.btn):not(.sb-link):not(.nav-link):not(.dropdown-item):not(.page-link):not(.list-group-item):not(.cal-item):not(.cal-timeline-item):not(.dash-timeline-item):not(.dash-note-card):not(.ev-item):not(.nt-card):not(.hb-card):not(.ct-card):not(.rm-card):not(.td-item):not(.sc-item):not(.au-row):not(.ag-card):not(.dash-stat) {
+    transition: color 0.15s;
+}
+
+/* ─── Nav link icon rotation ─── */
+.sb-toggle:active i {
+    transform: rotate(180deg) scale(0.9);
+}
+
+/* ─── Checkbox toggle smooth ─── */
+.form-check-input {
+    transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+/* ─── Badge pop-in ─── */
+@keyframes badgePop {
+    0%   { transform: scale(0); }
+    50%  { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+.badge:not(.badge-static) {
+    animation: badgePop 0.3s ease-out;
+}
+
+/* ─── Smooth scroll ─── */
+html {
+    scroll-behavior: smooth;
+}
+
+/* ─── Reduced motion ─── */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ─── Mobile: skip stagger for speed ─── */
+@media (max-width: 768px) {
+    .td-item, .nt-card, .hb-card, .ev-item, .rm-card, .ct-card,
+    .au-row, .ag-card, .sc-group, .at-row {
+        animation: none;
+    }
+}
