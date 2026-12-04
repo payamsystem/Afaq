@@ -459,7 +459,7 @@ require_once __DIR__ . '/includes/header.php';
             <?php if (!empty($note['content'])): ?><div class="nt-card-content"><?= nl2br(e(noteText((string) $note['content'], 500))) ?></div><?php endif; ?>
             <?php if ($tags): ?><div class="nt-tags"><?php foreach (array_slice($tags, 0, 5) as $tag): ?><span class="nt-tag"><i class="bi bi-tag-fill"></i> <?= e($tag) ?></span><?php endforeach; ?><?php if (count($tags) > 5): ?><span class="nt-tag">+<?= count($tags) - 5 ?></span><?php endif; ?></div><?php endif; ?>
             <?php if ($hasAttachment): [$attIcon, $attColor, $attLabel] = noteAttachmentIcon((string) $note['attachment']); ?>
-                <a href="<?= e('uploads/' . rawurlencode((string) $note['attachment'])) ?>" target="_blank" rel="noopener" class="nt-attachment bg-<?= $attColor ?> bg-opacity-10 text-<?= $attColor ?>"><i class="bi <?= $attIcon ?>"></i> <?= e($attLabel) ?></a>
+                <a href="<?= e('attachment.php?id=' . (int) $note['id']) ?>" target="_blank" rel="noopener" class="nt-attachment bg-<?= $attColor ?> bg-opacity-10 text-<?= $attColor ?>"><i class="bi <?= $attIcon ?>"></i> <?= e($attLabel) ?></a>
             <?php endif; ?>
             <div class="nt-card-footer">
                 <div class="d-flex flex-column gap-1">

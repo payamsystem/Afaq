@@ -1,39 +1,21 @@
-# امنیت پایه پروژه دفتر کار من
-
-# جلوگیری از لیست شدن پوشه‌ها
+# Apache 2.4+ security rules for the application root.
 Options -Indexes
 
-# محافظت از فایل‌های حساس
-<FilesMatch "^(config\.php|database\.sql|error_log|\.htaccess|README\.md)$">
+# Deny private configuration, credentials, dumps, logs, backups and hidden files.
+<FilesMatch "^(config\.php|config\.local\.php|config\.local\.example\.php|database\.sql|.*\.sql|.*\.log|error_log|\.htaccess|\.htpasswd|README\.md)$">
     Require all denied
 </FilesMatch>
 
-# محافظت از پوشه includes
-RewriteEngine On
-RewriteRule ^includes/ - [F,L]
-RewriteRule ^admin/error_log$ - [F,L]
-
-# جلوگیری از اجرای PHP در uploads
 <IfModule mod_rewrite.c>
-    RewriteRule ^uploads/.*\.(php|phtml|php3|php4|php5|phar)$ - [F,L]
-</IfModule>
-
-<Directory "uploads">
-    php_flag engine off
-    <FilesMatch "\.(php|phtml|php3|php4|php5|phar)$">
-        Require all denied
-    </FilesMatch>
-</Directory>
-
-# هدرهای امنیتی ساده
-<IfModule mod_headers.c>
-    Header set X-Content-Type-Options "nosniff"
-    Header set X-Frame-Options "SAMEORIGIN"
-    Header set Referrer-Policy "strict-origin-when-cross-origin"
+    RewriteEngine On
+    RewriteRule ^(?:private|includes|storage|uploads)/ - [F,END,NC]
+    RewriteRule ^(?:core-test|core-verify|module-manager-test)\.php$ - [F,END,NC]
+    RewriteRule ^admin/test_simple\.php$ - [F,END,NC]
+    RewriteRule ^uploads/.*\.(?:php[0-9]?|phtml|phar|cgi|pl|py|sh)$ - [F,END,NC]
 </IfModule>
 
 <IfModule mod_headers.c>
-    <FilesMatch "\.(css|js|woff2|woff|ttf|svg|png|jpg)$">
-        Header set Cache-Control "public, max-age=31536000, immutable"
-    </FilesMatch>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>

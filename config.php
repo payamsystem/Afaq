@@ -2,120 +2,35 @@
 ob_start();
 
 // ======================================================
-// تنظیمات اتصال به دیتابیس
+// تنظیمات سایت و اتصال مشترک دیتابیس
 // ======================================================
 
-// بارگذاری تنظیمات محلی دیتابیس
-$localConfig = __DIR__ . '/config.local.php';
-
-if (!file_exists($localConfig)) {
-    die('Configuration file is missing.');
+if (!defined('SITE_NAME')) {
+    define('SITE_NAME', 'دفتر کار من');
+}
+if (!defined('SITE_URL')) {
+    define('SITE_URL', '');
+}
+if (!defined('UPLOAD_DIR')) {
+    define('UPLOAD_DIR', __DIR__ . '/uploads/');
+}
+if (!defined('MAX_FILE_SIZE')) {
+    define('MAX_FILE_SIZE', 5 * 1024 * 1024);
 }
 
-require_once $localConfig;
-
-if (
-    !defined('DB_HOST') ||
-    !defined('DB_NAME') ||
-    !defined('DB_USER') ||
-    !defined('DB_PASS')
-) {
-    die('Database configuration is incomplete.');
-}
-
-// اگر DB_CHARSET در config.local.php تعریف نشده باشد
-if (!defined('DB_CHARSET')) {
-    define('DB_CHARSET', 'utf8mb4');
-}
-
-
-// ======================================================
-// تنظیمات سایت
-// ======================================================
-
-define('SITE_NAME', 'دفتر کار من');
-define('SITE_URL', '');
-define('UPLOAD_DIR', __DIR__ . '/uploads/');
-define('MAX_FILE_SIZE', 5 * 1024 * 1024); // 5 مگابایت
-
-
-// ======================================================
-// تنظیمات امن Session
-// ======================================================
-
+// Session cookie configuration must be set before session_start().
 if (session_status() === PHP_SESSION_NONE) {
-
-    $sessionCookieParams = [
+    session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',
         'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
         'httponly' => true,
-        'samesite' => 'Lax'
-    ];
-
-    session_set_cookie_params($sessionCookieParams);
-
+        'samesite' => 'Lax',
+    ]);
     session_start();
 }
 
-
-// ======================================================
-// اتصال به دیتابیس
-// ======================================================
-
-try {
-
-    $dsn = "mysql:host=" . DB_HOST .
-           ";dbname=" . DB_NAME .
-           ";charset=" . DB_CHARSET;
-
-  // ═══════════════════════════════════════════════════════════
-// Query Counter (برای دیباگ — بعداً حذف کن)
-// ═══════════════════════════════════════════════════════════
-class CountingPDOStatement extends PDOStatement {
-    protected function __construct() {}
-    
-    public function execute(?array $params = null): bool {
-        $GLOBALS['__query_count'] = ($GLOBALS['__query_count'] ?? 0) + 1;
-        $GLOBALS['__query_log'][] = $this->queryString;
-        return parent::execute($params);
-    }
-}
-
-$GLOBALS['__query_count'] = 0;
-$GLOBALS['__query_log'] = [];
-
-try {
-    $dsn = "mysql:host=" . DB_HOST .
-           ";dbname=" . DB_NAME .
-           ";charset=" . DB_CHARSET;
-
-    $pdo = new PDO(
-        $dsn,
-        DB_USER,
-        DB_PASS,
-        [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-            PDO::ATTR_STATEMENT_CLASS => [CountingPDOStatement::class],
-        ]
-    );
-} catch (PDOException $e) {
-    error_log('Database connection error: ' . $e->getMessage());
-    die('خطا در اتصال به دیتابیس. لطفاً بعداً دوباره تلاش کنید.');
-}
-
-} catch (PDOException $e) {
-
-    // در محیط Production جزئیات دیتابیس را به کاربر نشان نده
-    error_log(
-        'Database connection error: ' . $e->getMessage()
-    );
-
-    die('خطا در اتصال به دیتابیس. لطفاً بعداً دوباره تلاش کنید.');
-}
-
+require_once __DIR__ . '/includes/database_connection.php';
 
 // ======================================================
 // لود کردن تاریخ شمسی
@@ -180,21 +95,69 @@ function siteName()
 }
 
 
+function currentUserRecord()
+{
+    static $cachedUserId = null;
+    static $cachedRecord = null;
+    static $loaded = false;
+
+    $rawUserId = $_SESSION['user_id'] ?? null;
+    $userId = filter_var($rawUserId, FILTER_VALIDATE_INT);
+    if ($userId === false || $userId < 1) {
+        return null;
+    }
+
+    if ($loaded && $cachedUserId === (int) $userId) {
+        return $cachedRecord;
+    }
+
+    $loaded = true;
+    $cachedUserId = (int) $userId;
+    $cachedRecord = null;
+
+    try {
+        global $pdo;
+        $stmt = $pdo->prepare(
+            'SELECT id, username, role, is_active FROM users WHERE id = ? LIMIT 1'
+        );
+        $stmt->execute([(int) $userId]);
+        $record = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$record || (int) ($record['is_active'] ?? 0) !== 1) {
+            unset($_SESSION['user_id'], $_SESSION['username'], $_SESSION['role']);
+            return null;
+        }
+
+        $_SESSION['user_id'] = (int) $record['id'];
+        $_SESSION['username'] = (string) $record['username'];
+        $_SESSION['role'] = (string) ($record['role'] ?? 'user');
+        $cachedRecord = $record;
+        return $cachedRecord;
+    } catch (Throwable $exception) {
+        error_log('Current user validation failed: ' . $exception->getMessage());
+        unset($_SESSION['user_id'], $_SESSION['username'], $_SESSION['role']);
+        return null;
+    }
+}
+
+
 function isLoggedIn()
 {
-    return isset($_SESSION['user_id']);
+    return currentUserRecord() !== null;
 }
 
 
 function currentUserId()
 {
-    return $_SESSION['user_id'] ?? null;
+    $record = currentUserRecord();
+    return $record ? (int) $record['id'] : null;
 }
 
 
 function currentUserRole()
 {
-    return $_SESSION['role'] ?? 'user';
+    $record = currentUserRecord();
+    return $record ? (string) ($record['role'] ?? 'user') : 'user';
 }
 
 

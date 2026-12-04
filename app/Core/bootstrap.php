@@ -4,7 +4,7 @@ declare(strict_types=1);
 define('APP_ROOT', dirname(__DIR__, 2));
 require_once __DIR__ . '/Autoloader.php';
 require_once __DIR__ . '/ErrorHandler.php';
-require_once '/home/hmasnavi/my.hmasnavi.ir/private/database.php';
+require_once APP_ROOT . '/includes/database_connection.php';
 require_once __DIR__ . '/Config.php';
 Config::load();
 
