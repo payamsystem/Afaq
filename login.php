@@ -6,14 +6,21 @@ if (isLoggedIn()) {
     redirect('index.php');
 }
 
-$error = '';
+// Failed login messages use POST/Redirect/GET so refreshing the page never
+// resubmits credentials. Only the username is kept for the next GET request.
+$error = (string) ($_SESSION['login_error'] ?? '');
+$username = (string) ($_SESSION['login_username'] ?? '');
+unset($_SESSION['login_error'], $_SESSION['login_username']);
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+    $submittedUsername = trim((string) ($_POST['username'] ?? ''));
+
     if (!verifyCsrf()) {
-        $error = 'درخواست نامعتبر است. صفحه را رفرش کنید.';
+        $error = 'درخواست نامعتبر است. صفحه را تازه‌سازی کنید.';
+        $username = '';
     } else {
-        $username = trim($_POST['username'] ?? '');
-        $password = $_POST['password'] ?? '';
+        $username = $submittedUsername;
+        $password = (string) ($_POST['password'] ?? '');
         $clientIp = $_SERVER['REMOTE_ADDR'] ?? '';
 
         if ($username !== '' && $password !== '') {
@@ -29,13 +36,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $error = 'حساب کاربری شما هنوز فعال نشده است. منتظر تأیید مدیر باشید.';
                     } else {
                         RateLimiter::clear($username, $clientIp);
+
+                        // A new login replaces any persistent token from an older account.
+                        RememberMe::revokeCurrent();
+
                         session_regenerate_id(true);
-                        $_SESSION['user_id']   = $user['id'];
-                        $_SESSION['username']  = $user['username'];
-                        $_SESSION['role']      = $user['role'] ?? 'user';
+                        $_SESSION['user_id'] = (int) $user['id'];
+                        $_SESSION['username'] = (string) $user['username'];
+                        $_SESSION['role'] = $user['role'] ?? 'user';
                         $_SESSION['user_lang'] = $user['language'] ?? 'fa';
-                        $_SESSION['lang']      = $user['language'] ?? getSetting('default_language', 'fa');
+                        $_SESSION['lang'] = $user['language'] ?? getSetting('default_language', 'fa');
                         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+
+                        if (isset($_POST['remember_me']) && $_POST['remember_me'] === '1') {
+                            RememberMe::issue((int) $user['id']);
+                        }
+
                         redirect('index.php');
                     }
                 } else {
@@ -47,6 +63,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'لطفاً همه فیلدها را پر کنید.';
         }
     }
+
+    $_SESSION['login_error'] = $error;
+    $_SESSION['login_username'] = $username;
+    redirect('login.php');
 }
 
 $allow_registration = getSetting('allow_registration', '1') === '1';
@@ -412,6 +432,30 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
             color: var(--auth-input-focus);
         }
 
+        .auth-input-wrap .toggle-pass svg {
+            display: block;
+            width: 20px;
+            height: 20px;
+        }
+
+        .auth-remember {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            margin: 0;
+            color: var(--auth-text-muted);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .auth-remember input {
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            accent-color: var(--auth-input-focus);
+            cursor: pointer;
+        }
+
         .auth-row {
             display: flex;
             justify-content: space-between;
@@ -603,7 +647,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
                 <div class="auth-field">
                     <label for="username">نام کاربری</label>
                     <div class="auth-input-wrap">
-                        <input type="text" name="username" id="username" placeholder="نام کاربری خود را وارد کنید"
+                        <input type="text" name="username" id="username" value="<?= e($username) ?>" placeholder="نام کاربری خود را وارد کنید"
                                required autofocus autocomplete="username">
                         <i class="bi bi-person"></i>
                     </div>
@@ -615,13 +659,20 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
                         <input type="password" name="password" id="password" placeholder="رمز عبور خود را وارد کنید"
                                required autocomplete="current-password">
                         <i class="bi bi-lock"></i>
-                        <button type="button" class="toggle-pass" id="togglePass" tabindex="-1" title="نمایش رمز">
-                            <i class="bi bi-eye"></i>
+                        <button type="button" class="toggle-pass" id="togglePass" aria-label="نمایش رمز عبور" aria-pressed="false" title="نمایش رمز">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
                         </button>
                     </div>
                 </div>
 
                 <div class="auth-row">
+                    <label class="auth-remember" for="remember_me">
+                        <input type="checkbox" name="remember_me" id="remember_me" value="1">
+                        <span>مرا به خاطر بسپار</span>
+                    </label>
                     <a href="forgot_password.php">رمز را فراموش کردی؟</a>
                 </div>
 
@@ -671,12 +722,16 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
     const passInput = document.getElementById('password');
     if (!toggle || !passInput) return;
 
+    const eyeIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+    const eyeOffIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 18 18"></path><path d="M10.6 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.4 0 2.7-.3 3.8-.8"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path></svg>';
+
     toggle.addEventListener('click', function() {
         const isPass = passInput.type === 'password';
         passInput.type = isPass ? 'text' : 'password';
-        toggle.innerHTML = isPass
-            ? '<i class="bi bi-eye-slash"></i>'
-            : '<i class="bi bi-eye"></i>';
+        toggle.innerHTML = isPass ? eyeOffIcon : eyeIcon;
+        toggle.setAttribute('aria-pressed', isPass ? 'true' : 'false');
+        toggle.setAttribute('aria-label', isPass ? 'پنهان کردن رمز عبور' : 'نمایش رمز عبور');
+        toggle.title = isPass ? 'پنهان کردن رمز' : 'نمایش رمز';
     });
 })();
 </script>
