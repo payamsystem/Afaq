@@ -8,9 +8,6 @@ ob_start();
 if (!defined('SITE_NAME')) {
     define('SITE_NAME', 'دفتر کار من');
 }
-if (!defined('SITE_URL')) {
-    define('SITE_URL', '');
-}
 if (!defined('UPLOAD_DIR')) {
     define('UPLOAD_DIR', __DIR__ . '/uploads/');
 }
@@ -31,6 +28,11 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once __DIR__ . '/includes/database_connection.php';
+
+// Allow deployment-local config to define SITE_URL before applying the empty default.
+if (!defined('SITE_URL')) {
+    define('SITE_URL', '');
+}
 
 // ======================================================
 // لود کردن تاریخ شمسی
