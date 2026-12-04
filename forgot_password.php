@@ -221,6 +221,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
             .auth-form-side { padding: 1.5rem; }
         }
     </style>
+    <link rel="stylesheet" href="auth-modern.css?v=1">
 </head>
 <body>
 <div class="auth-blob b1"></div>

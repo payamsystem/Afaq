@@ -592,6 +592,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
             .auth-form-header h1 { font-size: 1.35rem; }
         }
     </style>
+    <link rel="stylesheet" href="auth-modern.css?v=1">
 </head>
 <body>
 
@@ -617,8 +618,8 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
             </div>
 
             <div class="auth-brand-body">
-                <h2>به دفتر کار خودت خوش آمدی</h2>
-                <p>همه‌ی کارها، یادداشت‌ها، یادآورها و عادت‌هات در یک‌جا — ساده، سریع، منظم.</p>
+                <h2>به آفاق خوش آمدید</h2>
+                <p>با یک حساب کاربری، دنیای برنامه‌ریزی و مدیریت را در اختیار داشته باشید؛ ساده، سریع و منظم.</p>
                 <ul class="auth-features">
                     <li><i class="bi bi-check2-circle"></i> مدیریت کارها با دسته و اولویت</li>
                     <li><i class="bi bi-journal-text"></i> یادداشت‌ها با پیوست</li>
