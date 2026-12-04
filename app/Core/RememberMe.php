@@ -107,7 +107,9 @@ final class RememberMe
             ]);
 
             if ($update->rowCount() !== 1) {
-                self::clearCookie();
+                // Another parallel request may already have rotated this token.
+                // Do not clear the browser cookie: the winning response will set
+                // the replacement token.
                 return false;
             }
 
