@@ -22,12 +22,29 @@ if ($token === '' || preg_match('/\\A[a-f0-9]{64}\\z/i', $token) !== 1) {
         $error = 'لینک فعال‌سازی نامعتبر است.';
     } elseif ($user['is_active']) {
         $message = 'حساب شما قبلاً فعال شده است. می‌توانید وارد شوید.';
-    } elseif ($user['activation_expires'] && strtotime($user['activation_expires']) < time()) {
+    } elseif (
+        empty($user['activation_expires'])
+        || strtotime((string) $user['activation_expires']) === false
+        || strtotime((string) $user['activation_expires']) < time()
+    ) {
         $error = 'لینک فعال‌سازی منقضی شده است. دوباره ثبت‌نام کنید یا با مدیر تماس بگیرید.';
     } else {
-        $pdo->prepare("UPDATE users SET is_active = 1, activation_token = NULL, activation_expires = NULL WHERE id = ?")
-            ->execute([$user['id']]);
-        $message = 'حساب شما با موفقیت فعال شد. حالا می‌توانید وارد شوید.';
+        // Consume the bearer token atomically so concurrent requests cannot both activate it.
+        $activate = $pdo->prepare(
+            "UPDATE users
+             SET is_active = 1, activation_token = NULL, activation_expires = NULL
+             WHERE id = ?
+               AND activation_token = ?
+               AND is_active = 0
+               AND activation_expires > NOW()"
+        );
+        $activate->execute([(int) $user['id'], $token]);
+
+        if ($activate->rowCount() === 1) {
+            $message = 'حساب شما با موفقیت فعال شد. حالا می‌توانید وارد شوید.';
+        } else {
+            $error = 'لینک فعال‌سازی نامعتبر یا قبلاً استفاده شده است.';
+        }
     }
 }
 
