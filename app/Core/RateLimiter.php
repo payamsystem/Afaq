@@ -27,12 +27,21 @@ final class RateLimiter
             return false;
         }
 
-        if (self::failureCount('username_or_email', $usernameOrEmail, $decaySeconds) >= $maxAttempts) {
+        if ($ipAddress === '') {
+            // Fail closed when the request has no trustworthy client address.
             return true;
         }
 
-        return $ipAddress !== ''
-            && self::failureCount('ip_address', $ipAddress, $decaySeconds) >= $maxAttempts;
+        // Do not lock an account globally: an attacker could otherwise deny service
+        // to a victim by repeatedly submitting the victim's email address.
+        // حساب را به‌صورت سراسری قفل نکن؛ وگرنه مهاجم می‌تواند دسترسی صاحب حساب را مختل کند.
+        if (self::pairFailureCount($usernameOrEmail, $ipAddress, $decaySeconds) >= $maxAttempts) {
+            return true;
+        }
+
+        // A higher IP-wide ceiling still slows password spraying from one address.
+        $ipMaxAttempts = max(20, $maxAttempts * 4);
+        return self::failureCount('ip_address', $ipAddress, $decaySeconds) >= $ipMaxAttempts;
     }
 
     public static function hit(
@@ -90,6 +99,36 @@ final class RateLimiter
                 $userAgent,
             ]
         );
+    }
+
+    private static function pairFailureCount(
+        string $usernameOrEmail,
+        string $ipAddress,
+        int $decaySeconds
+    ): int {
+        $sql = "
+            SELECT COUNT(*)
+            FROM login_attempts AS attempts
+            WHERE attempts.username_or_email = ?
+              AND attempts.ip_address = ?
+              AND attempts.is_successful = 0
+              AND attempts.attempted_at >= DATE_SUB(NOW(), INTERVAL {$decaySeconds} SECOND)
+              AND attempts.attempted_at > COALESCE(
+                  (
+                      SELECT MAX(successes.attempted_at)
+                      FROM login_attempts AS successes
+                      WHERE successes.username_or_email = ?
+                        AND successes.ip_address = ?
+                        AND successes.is_successful = 1
+                  ),
+                  '1000-01-01 00:00:00'
+              )
+        ";
+
+        return (int) Database::query(
+            $sql,
+            [$usernameOrEmail, $ipAddress, $usernameOrEmail, $ipAddress]
+        )->fetchColumn();
     }
 
     private static function failureCount(
