@@ -374,6 +374,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
         }
 
         .auth-input-wrap input {
+            text-align: center;
             width: 100%;
             padding: 0.75rem 2.85rem 0.75rem 1rem;
             background: var(--auth-input-bg);
@@ -487,38 +488,6 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
         }
         .auth-disabled-box h3 { font-size: 1.1rem; margin-bottom: 0.75rem; }
         .auth-disabled-box p { color: var(--auth-text-muted); font-size: 0.9rem; }
-
-        
-        /* Keep authentication forms visually centered across all auth pages. */
-        .auth-form-header {
-            text-align: center;
-        }
-
-        .auth-field > label {
-            display: block;
-            width: 100%;
-            text-align: center;
-        }
-
-        .auth-alert {
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-        }
-
-        .auth-alert > div {
-            text-align: center;
-        }
-
-        .auth-footer-text {
-            width: 100%;
-            text-align: center;
-        }
-
-        .auth-divider {
-            justify-content: center;
-            text-align: center;
-        }
 
         @media (max-width: 900px) {
             .auth-container { grid-template-columns: 1fr; max-width: 480px; }
