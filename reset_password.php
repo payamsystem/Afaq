@@ -84,6 +84,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !verifyCsrf()) {
                     throw new RuntimeException('Password reset user update did not affect exactly one row.');
                 }
 
+                // Password recovery invalidates every persistent login token.
+                RememberMe::revokeAll((int) $lockedUserId);
+
                 // Consume every outstanding reset link for this account.
                 $delete = $pdo->prepare("DELETE FROM password_resets WHERE user_id = ?");
                 $delete->execute([(int) $lockedUserId]);

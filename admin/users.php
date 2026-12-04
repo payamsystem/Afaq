@@ -44,6 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $pdo->prepare("DELETE FROM items WHERE user_id = ?")->execute([$id]);
                     $pdo->prepare("DELETE FROM contacts WHERE user_id = ?")->execute([$id]);
                     $pdo->prepare("DELETE FROM categories WHERE user_id = ?")->execute([$id]);
+                    RememberMe::revokeAll((int) $id);
                     $pdo->prepare("DELETE FROM password_resets WHERE user_id = ?")->execute([$id]);
                     $pdo->prepare("DELETE FROM user_groups WHERE user_id = ?")->execute([$id]);
                     $pdo->prepare("DELETE FROM users WHERE id = ?")->execute([$id]);
@@ -82,10 +83,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $error = 'نمی‌توانید آخرین ادمین فعال را غیرفعال کنید.';
                 } else {
                     $pdo->prepare("UPDATE users SET is_active = 0 WHERE id = ?")->execute([$id]);
+                    RememberMe::revokeAll((int) $id);
                     $message = 'کاربر غیرفعال شد.';
                 }
             } else {
                 $pdo->prepare("UPDATE users SET is_active = NOT is_active WHERE id = ?")->execute([$id]);
+                $status = $pdo->prepare("SELECT is_active FROM users WHERE id = ?");
+                $status->execute([$id]);
+                if ((int) $status->fetchColumn() === 0) {
+                    RememberMe::revokeAll((int) $id);
+                }
                 $message = 'وضعیت کاربر تغییر کرد.';
             }
         }
@@ -166,8 +173,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         $pdo->prepare($sql)->execute($params);
 
-                        // A password change invalidates every outstanding recovery link for this account.
+                        // Disabled accounts must not retain persistent login access.
+                        if (!$is_active) {
+                            RememberMe::revokeAll((int) $id);
+                        }
+
+                        // A password change invalidates recovery links and remembered sessions.
                         if ($password !== '') {
+                            RememberMe::revokeAll((int) $id);
                             $pdo->prepare("DELETE FROM password_resets WHERE user_id = ?")->execute([$id]);
                         }
 

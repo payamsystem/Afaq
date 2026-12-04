@@ -14,6 +14,9 @@ if (!verifyCsrf()) {
     exit('درخواست خروج معتبر نیست یا منقضی شده است. صفحه را تازه‌سازی و دوباره تلاش کنید.');
 }
 
+// Revoke the persistent login token before destroying the session.
+RememberMe::revokeCurrent();
+
 // پاک کردن کامل session
 $_SESSION = [];
 

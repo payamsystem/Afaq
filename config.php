@@ -30,6 +30,8 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/includes/database_connection.php';
 // The legacy bootstrap also uses the global Database facade (not the App\\ namespace).
 require_once __DIR__ . '/app/Core/Database.php';
+require_once __DIR__ . '/app/Core/RememberMe.php';
+RememberMe::restore();
 
 // Allow the private deployment config to define the canonical public URL.
 if (!defined('SITE_URL')) {
