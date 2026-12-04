@@ -148,7 +148,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
     <link href="assets/vendor/vazirmatn.css" rel="stylesheet">
 
     
-    <link rel="stylesheet" href="auth-modern.css?v=2">
+    <link rel="stylesheet" href="auth-modern.css?v=3">
 </head>
 <body>
 
