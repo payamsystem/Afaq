@@ -27,7 +27,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ? (string) $_SERVER['REMOTE_ADDR']
                 : null;
             $rateIdentity = substr(strtolower($email), 0, 190);
-            $windowSeconds = 900;
             $maxRequests = 5;
 
             $emailCountStmt = $pdo->prepare(
