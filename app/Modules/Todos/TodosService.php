@@ -5,7 +5,6 @@ namespace App\Modules\Todos;
 
 use DateTimeImmutable;
 use RuntimeException;
-use Throwable;
 
 /** Business rules and transactional orchestration for Todos. */
 final class TodosService
@@ -148,8 +147,8 @@ final class TodosService
             $done = (int)$task['is_done'] !== 1;
             $this->repository->setDone($userId, $taskId, $done);
             if ($done && ($task['repeat_type'] ?? 'none') !== 'none' && !empty($task['due_at'])) {
-                $nextDate = $this->nextRepeatDate($task);
-                if ($nextDate !== null && $this->canCreateNext($task, $nextDate)) {
+                $nextDate = RecurrenceSchedule::nextDate($task);
+                if ($nextDate !== null && RecurrenceSchedule::canCreateNext($task, $nextDate)) {
                     $children = $this->repository->lockChildren($userId, $taskId);
                     if (count($children) > 1) throw new RuntimeException('زنجیره تکرار این کار ناسازگار است.');
                     if (!$children) $this->repository->insertNextOccurrence($userId, $task, $nextDate);
@@ -217,41 +216,6 @@ final class TodosService
             $current = $child;
         }
         throw new RuntimeException('تعداد رخدادهای تکرار بیش از حد مجاز است.');
-    }
-
-    private function nextRepeatDate(array $task): ?string
-    {
-        if (empty($task['due_at'])) return null;
-        try { $date = new DateTimeImmutable((string)$task['due_at']); } catch (Throwable $e) { return null; }
-        $interval = max(1, (int)($task['repeat_interval'] ?? 1));
-        switch ((string)($task['repeat_type'] ?? 'none')) {
-            case 'daily': return $date->modify('+' . $interval . ' days')->format('Y-m-d');
-            case 'weekly': return $date->modify('+' . $interval . ' weeks')->format('Y-m-d');
-            case 'monthly':
-                $monthIndex = ((int)$date->format('Y') * 12 + (int)$date->format('n') - 1) + $interval;
-                $year = intdiv($monthIndex, 12); $month = ($monthIndex % 12) + 1;
-                return sprintf('%04d-%02d-%02d', $year, $month, min((int)$date->format('j'), cal_days_in_month(CAL_GREGORIAN, $month, $year)));
-            case 'yearly':
-                $year = (int)$date->format('Y') + $interval; $month = (int)$date->format('n');
-                return sprintf('%04d-%02d-%02d', $year, $month, min((int)$date->format('j'), cal_days_in_month(CAL_GREGORIAN, $month, $year)));
-            case 'custom':
-                $days = array_filter(array_map('intval', explode(',', (string)($task['repeat_weekdays'] ?? ''))), static function (int $day): bool { return $day >= 0 && $day <= 6; });
-                if (!$days) return null;
-                for ($i = 1; $i <= 7; $i++) {
-                    $candidate = $date->modify('+' . $i . ' days');
-                    if (in_array((int)$candidate->format('w'), $days, true)) return $candidate->format('Y-m-d');
-                }
-                return null;
-        }
-        return null;
-    }
-
-    private function canCreateNext(array $task, string $nextDate): bool
-    {
-        $nextCount = (int)($task['repeat_count'] ?? 0) + 1;
-        if (($task['repeat_end_type'] ?? 'never') === 'after_count' && !empty($task['repeat_end_count']) && $nextCount >= (int)$task['repeat_end_count']) return false;
-        if (($task['repeat_end_type'] ?? 'never') === 'on_date' && !empty($task['repeat_until']) && $nextDate > substr((string)$task['repeat_until'], 0, 10)) return false;
-        return true;
     }
 
     private function validateData(int $userId, array $data): void
