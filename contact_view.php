@@ -12,8 +12,19 @@ function cv_h($v): string { return e((string)($v ?? '')); }
 function cv_safe_http_url($value): string {
     $url = trim((string) ($value ?? ''));
     if ($url === '' || preg_match('/[\\x00-\\x20\\x7f]/', $url)) return '';
+    if (filter_var($url, FILTER_VALIDATE_URL) === false) return '';
+
     $parts = parse_url($url);
-    if (!is_array($parts) || empty($parts['host']) || empty($parts['scheme'])) return '';
+    if (
+        !is_array($parts) ||
+        empty($parts['host']) ||
+        empty($parts['scheme']) ||
+        isset($parts['user']) ||
+        isset($parts['pass'])
+    ) {
+        return '';
+    }
+
     return in_array(strtolower((string) $parts['scheme']), ['http', 'https'], true) ? $url : '';
 }
 function cv_first(array $row, array $keys): string {
