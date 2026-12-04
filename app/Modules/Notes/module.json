@@ -1,0 +1,8 @@
+{
+  "manifest_version": "1.0",
+  "id": "notes",
+  "name": "Notes",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": []
+}
