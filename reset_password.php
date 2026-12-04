@@ -183,6 +183,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
         .auth-input-wrap { position: relative; }
         .auth-input-wrap i { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); color: var(--auth-text-muted); font-size: 1.05rem; pointer-events: none; transition: color .2s; }
         .auth-input-wrap input {
+            text-align: center;
             width: 100%; padding: .85rem 2.85rem .85rem 1rem;
             background: var(--auth-input-bg); border: 1.5px solid var(--auth-input-border);
             border-radius: 12px; font-size: .95rem; color: var(--auth-text); font-family: inherit;
@@ -216,38 +217,6 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
             font-size: 1.15rem; transition: all .2s;
         }
         .auth-theme-toggle:hover { background: rgba(255,255,255,.2); transform: scale(1.05); }
-        
-        /* Keep authentication forms visually centered across all auth pages. */
-        .auth-form-header {
-            text-align: center;
-        }
-
-        .auth-field > label {
-            display: block;
-            width: 100%;
-            text-align: center;
-        }
-
-        .auth-alert {
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-        }
-
-        .auth-alert > div {
-            text-align: center;
-        }
-
-        .auth-footer-text {
-            width: 100%;
-            text-align: center;
-        }
-
-        .auth-divider {
-            justify-content: center;
-            text-align: center;
-        }
-
         @media (max-width: 900px) {
             .auth-container { grid-template-columns: 1fr; max-width: 480px; }
             .auth-brand { padding: 2rem; }
