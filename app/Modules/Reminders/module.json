@@ -1,0 +1,9 @@
+{
+  "manifest_version": "1.0",
+  "id": "reminders",
+  "name": "Reminders",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": [],
+  "capabilities": ["timeline.provider"]
+}
