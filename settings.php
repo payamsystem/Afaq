@@ -101,7 +101,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error = 'تغییر رمز عبور انجام نشد. دوباره تلاش کنید.';
             }
         }
-    }}
+    }
+}
 
 $site_name = getSetting('site_name', SITE_NAME);
 $weather_city = getSetting('weather_city', 'تهران');
