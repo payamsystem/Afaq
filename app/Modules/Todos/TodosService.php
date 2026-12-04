@@ -36,6 +36,44 @@ final class TodosService
         return $this->repository->getTaskList($userId, $filter, $categoryId > 0 ? $categoryId : null, $search, $sort);
     }
 
+    /** Return one bounded page while keeping the legacy listTasks() API available. */
+    public function listTasksPage(
+        int $userId,
+        string $filter,
+        int $categoryId,
+        string $search,
+        string $sort,
+        int $page = 1,
+        int $perPage = 30
+    ): array {
+        $this->assertUser($userId);
+        if (!in_array($perPage, [20, 30, 50], true)) $perPage = 30;
+        $page = max(1, min(1000000, $page));
+        if (!in_array($filter, ['all','active','done','trash'], true)) $filter = 'active';
+        if (!in_array($sort, ['default','newest','oldest','priority','due'], true)) $sort = 'default';
+        $ownedCategory = $categoryId > 0 && $this->repository->categoryBelongsToUser($userId, $categoryId);
+        $categoryId = $ownedCategory && $filter !== 'trash' ? $categoryId : 0;
+        $search = trim($search);
+        if (function_exists('mb_substr')) $search = mb_substr($search, 0, 500, 'UTF-8');
+        else $search = substr($search, 0, 500);
+
+        $category = $categoryId > 0 ? $categoryId : null;
+        $total = $this->repository->countTaskList($userId, $filter, $category, $search);
+        $totalPages = max(1, (int)ceil($total / $perPage));
+        if ($page > $totalPages) $page = $totalPages;
+        $offset = ($page - 1) * $perPage;
+        $items = $this->repository->getTaskList($userId, $filter, $category, $search, $sort, $perPage, $offset);
+
+        return [
+            'items' => $items,
+            'total' => $total,
+            'page' => $page,
+            'per_page' => $perPage,
+            'total_pages' => $totalPages,
+            'offset' => $offset,
+        ];
+    }
+
     public function findTaskForEdit(int $userId, int $taskId): ?array
     {
         $this->assertIds($userId, $taskId);

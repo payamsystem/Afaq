@@ -1,33 +1,58 @@
-# Afaq Todos migration — working stage notes
+# Afaq — Todos pagination and recurrence audit stage
 
 ## Source of truth
-- Original source archive: `my.hmasnavi.ir(1).zip`
-- Original SQL snapshot: `hmasnavi_my(1).sql`
+- Original PHP source: `/mnt/data/my.hmasnavi.ir(1).zip`
+- Original database snapshot: `/mnt/data/hmasnavi_my(1).sql`
 - Working copy: `/mnt/data/afaq_working`
-- The uploaded ZIP and its extracted original were not modified.
+- Original archive remains unchanged. Changes in this stage are confined to the working copy.
 
 ## Files changed in this stage
 - `todos.php`
-- `app/Modules/Todos/TodosRepository.php` (new)
-- `app/Modules/Todos/TodosService.php` (new)
-- `tests/todos_service_test.php` (new)
+- `app/Modules/Todos/TodosRepository.php`
+- `app/Modules/Todos/TodosService.php`
+- `tests/todos_pagination_test.php` (new)
+- `TODOS_STAGE_NOTES.md`
 
-## Scope
-- Moved task create/update/toggle/soft-delete/restore/permanent-delete and bulk operations out of the page into Repository/Service.
-- Moved category list/create/update/delete into Repository/Service.
-- Moved task statistics, filtered/sorted task listing, edit-record retrieval, and category task counts into Repository/Service.
-- `todos.php` no longer contains direct PDO queries; it uses the service for data access and writes.
-- Kept the existing Persian page, POST action names, redirects, flash messages, form field names, filters, sorting choices, and task recurrence semantics.
-- Category deletion detaches every item type for the same owner because the SQL snapshot defines a composite FK from `(items.category_id, items.user_id)` to `(categories.id, categories.user_id)`.
-- Removed now-unused duplicate recurrence helper functions from `todos.php`.
-- Task list pagination is not yet implemented; current behavior still loads the full matching list to avoid changing the existing interface in this stage.
+## Pagination implementation
+- Added `TodosService::listTasksPage()` with a fixed supported page size of 30 (service accepts only 20/30/50 for future controlled use; current page uses 30).
+- Added `TodosRepository::countTaskList()` and shared criteria construction so the count and row queries use the same owner/filter/category/search predicates.
+- Added bounded `LIMIT/OFFSET`; the page number is validated and clamped to the last available page.
+- Added deterministic ID tie-breakers to each supported sort order to reduce duplicate/missing rows when records share the same sort value.
+- Added Persian UI pagination links while preserving filter, category, search, and sort query parameters.
+- Bulk select label now explicitly says “select all on this page”; bulk actions remain capped at 100 IDs.
+- Kept the old `listTasks()` method as a compatibility API; the Todos page now uses the paginated method.
+
+## Database index review (based only on uploaded SQL)
+Existing `items` indexes include:
+- `idx_items_user_type (user_id, item_type)`
+- `idx_items_due (user_id, due_at)`
+- `idx_items_remind (user_id, remind_at)`
+- `idx_items_deleted (user_id, deleted_at)`
+- `idx_items_done_date (user_id, item_type, is_done, updated_at)`
+- `idx_parent_task (parent_task_id)`
+- `fk_items_category_user (category_id, user_id)`
+
+No new index was added. The existing indexes do not perfectly cover every Todos list combination or each `ORDER BY`; search uses leading-wildcard `LIKE` and cannot generally benefit from a normal B-tree title/content index. A composite index must not be added based only on guesswork: it needs `EXPLAIN`/`EXPLAIN ANALYZE` against the actual MariaDB version and representative live row distribution first.
+
+## Recurrence model audit
+- The current Todos implementation uses `items.parent_task_id` as a parent/child chain, along with `repeat_type`, `repeat_interval`, `repeat_end_type`, `repeat_end_count`, `repeat_until`, `repeat_weekdays`, and `repeat_count` on `items`.
+- The SQL snapshot separately defines `recurrence_rules` and `recurrence_occurrences`, with foreign keys and uniqueness constraints (`uq_recurrence_item`, `uq_recurrence_occurrence`).
+- No PHP references to those two recurrence tables were found in the uploaded source. No INSERT data for either recurrence table was found in the SQL snapshot.
+- `parent_task_id` has an index but no self-referencing foreign key and no uniqueness constraint on parent/child. The service detects more than one child and cycles during future-chain synchronization, but the schema itself does not enforce a linear chain.
+- No migration to the recurrence tables was attempted. The two models must not be merged until the intended semantics, existing production data, and behavior of other modules are established.
 
 ## Checks
-- PHP syntax lint passed for all 109 PHP files in the working copy.
-- 12 isolated Todos recurrence/validation assertions passed.
-- No PDO drivers are installed in this runtime, so no MariaDB integration query or transaction test could be run.
-- The SQL query changes were checked against the uploaded `items` and `categories` table definitions and their foreign key.
-- No live server or database was changed.
+- Existing recurrence/validation suite: 12 assertions passed.
+- New pagination suite: 6 assertions passed using a fake PDO/PDOStatement because this runtime has no PDO drivers.
+- PHP syntax lint: all 110 PHP files in the working copy passed.
+- No live MariaDB query, execution plan, transaction, or concurrency test was possible in this runtime.
+- No server or live database was modified.
+
+## Remaining work
+1. Review recurrence edge cases and concurrency/chain integrity in depth.
+2. Add focused regression tests for completed, deleted, restored, and permanently deleted occurrences.
+3. Obtain real MariaDB execution plans before adding/reordering indexes.
+4. Review the user-visible Todos page for paging/filter/edit interaction and then proceed to the next module only after Todos is stable.
 
 ## Deployment status
-Not ready for deployment. This is an intermediate development patch pending pagination/performance review, broader regression tests, and database-backed integration testing.
+Intermediate development patch only. Not ready for production deployment.

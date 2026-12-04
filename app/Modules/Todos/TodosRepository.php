@@ -30,31 +30,65 @@ final class TodosRepository
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: ['total'=>0,'active'=>0,'done'=>0,'overdue'=>0];
     }
 
-    public function getTaskList(int $userId, string $filter, ?int $categoryId, string $search, string $sort): array
+    public function getTaskList(
+        int $userId,
+        string $filter,
+        ?int $categoryId,
+        string $search,
+        string $sort,
+        ?int $limit = null,
+        int $offset = 0
+    ): array {
+        [$where, $params] = $this->buildTaskListCriteria($userId, $filter, $categoryId, $search);
+        $sortOptions = [
+            'default' => "CASE priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END, (due_at IS NULL) ASC, due_at ASC, created_at DESC, id DESC",
+            'newest' => 'created_at DESC, id DESC',
+            'oldest' => 'created_at ASC, id ASC',
+            'priority' => "CASE priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END, created_at DESC, id DESC",
+            'due' => '(due_at IS NULL) ASC, due_at ASC, created_at DESC, id DESC',
+        ];
+        if (!isset($sortOptions[$sort])) $sort = 'default';
+
+        $sql = "SELECT * FROM items WHERE $where ORDER BY {$sortOptions[$sort]}";
+        if ($limit !== null) {
+            if ($limit < 1 || $limit > 100 || $offset < 0) {
+                throw new RuntimeException('محدوده صفحه‌بندی معتبر نیست.');
+            }
+            // Values are strictly validated integers; embedding avoids driver-specific LIMIT binding behavior.
+            $sql .= ' LIMIT ' . (int)$limit . ' OFFSET ' . (int)$offset;
+        }
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function countTaskList(int $userId, string $filter, ?int $categoryId, string $search): int
+    {
+        [$where, $params] = $this->buildTaskListCriteria($userId, $filter, $categoryId, $search);
+        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM items WHERE $where");
+        $stmt->execute($params);
+        return (int)$stmt->fetchColumn();
+    }
+
+    /** Build the identical owner-scoped predicate for list and count queries. */
+    private function buildTaskListCriteria(int $userId, string $filter, ?int $categoryId, string $search): array
     {
         $where = "user_id=? AND item_type='task' AND remind_at IS NULL";
         $params = [$userId];
         $where .= $filter === 'trash' ? ' AND deleted_at IS NOT NULL' : ' AND deleted_at IS NULL';
         if ($filter === 'active') $where .= ' AND is_done=0';
         if ($filter === 'done') $where .= ' AND is_done=1';
-        if ($categoryId !== null) { $where .= ' AND category_id=?'; $params[] = $categoryId; }
+        if ($categoryId !== null && $filter !== 'trash') {
+            $where .= ' AND category_id=?';
+            $params[] = $categoryId;
+        }
         if ($search !== '') {
             $where .= ' AND (title LIKE ? OR content LIKE ?)';
             $term = '%' . $search . '%';
             $params[] = $term;
             $params[] = $term;
         }
-        $sortOptions = [
-            'default' => "CASE priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END, (due_at IS NULL) ASC, due_at ASC, created_at DESC",
-            'newest' => 'created_at DESC',
-            'oldest' => 'created_at ASC',
-            'priority' => "CASE priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END, created_at DESC",
-            'due' => '(due_at IS NULL) ASC, due_at ASC, created_at DESC',
-        ];
-        if (!isset($sortOptions[$sort])) $sort = 'default';
-        $stmt = $this->pdo->prepare("SELECT * FROM items WHERE $where ORDER BY {$sortOptions[$sort]}");
-        $stmt->execute($params);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return [$where, $params];
     }
 
     public function findTaskForEdit(int $userId, int $taskId): ?array

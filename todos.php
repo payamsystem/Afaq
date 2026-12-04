@@ -130,6 +130,12 @@ function todoRedirect(array $query = []): never
     redirect($url);
 }
 
+function todoPageUrl(int $page, array $params): string
+{
+    $params['page'] = max(1, $page);
+    return '?' . http_build_query($params);
+}
+
 // ----------------------------- POST actions -----------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
@@ -232,7 +238,18 @@ $doneTasks = (int)$stats['done'];
 $progressPercent = $totalTasks > 0 ? (int)round($doneTasks * 100 / $totalTasks) : 0;
 $sort = (string)($_GET['sort'] ?? 'default');
 if (!in_array($sort, ['default','newest','oldest','priority','due'], true)) $sort = 'default';
-$todos = $todosService->listTasks($uid, $filter, $categoryFilter, $search, $sort);
+$requestedPage = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
+$currentTaskPage = $requestedPage === false ? 1 : max(1, min(1000000, (int)$requestedPage));
+$taskPage = $todosService->listTasksPage($uid, $filter, $categoryFilter, $search, $sort, $currentTaskPage, 30);
+$todos = $taskPage['items'];
+$currentTaskPage = (int)$taskPage['page'];
+$taskTotalPages = (int)$taskPage['total_pages'];
+$taskTotalFiltered = (int)$taskPage['total'];
+$taskRangeStart = $taskTotalFiltered > 0 ? (int)$taskPage['offset'] + 1 : 0;
+$taskRangeEnd = min($taskTotalFiltered, (int)$taskPage['offset'] + count($todos));
+$paginationParams = ['filter' => $filter, 'sort' => $sort];
+if ($categoryFilter > 0) $paginationParams['category'] = $categoryFilter;
+if ($search !== '') $paginationParams['q'] = $search;
 $categoryCounts = $todosService->activeTaskCategoryCounts($uid);
 $edit_todo = null;
 if (isset($_GET['edit']) && ctype_digit((string)$_GET['edit']) && (int)$_GET['edit'] > 0) {
@@ -558,6 +575,57 @@ require_once __DIR__ . '/includes/header.php';
             </div>
         </div>
     <?php endforeach; ?>
+<?php endif; ?>
+
+<?php if ($taskTotalFiltered > 0 && $taskTotalPages > 1): ?>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-3">
+        <small class="text-muted">
+            نمایش <?= number_format($taskRangeStart) ?> تا <?= number_format($taskRangeEnd) ?> از <?= number_format($taskTotalFiltered) ?> کار
+        </small>
+        <nav aria-label="صفحه‌بندی کارها">
+            <ul class="pagination pagination-sm mb-0 flex-wrap">
+                <?php if ($currentTaskPage > 1): ?>
+                    <li class="page-item">
+                        <a class="page-link" href="<?= e(todoPageUrl($currentTaskPage - 1, $paginationParams)) ?>" aria-label="صفحه قبلی">قبلی</a>
+                    </li>
+                <?php else: ?>
+                    <li class="page-item disabled"><span class="page-link">قبلی</span></li>
+                <?php endif; ?>
+
+                <?php
+                    $pageStart = max(1, $currentTaskPage - 2);
+                    $pageEnd = min($taskTotalPages, $currentTaskPage + 2);
+                    if ($pageStart > 1):
+                ?>
+                    <li class="page-item"><a class="page-link" href="<?= e(todoPageUrl(1, $paginationParams)) ?>">۱</a></li>
+                    <?php if ($pageStart > 2): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif; ?>
+                <?php endif; ?>
+
+                <?php for ($pageNumber = $pageStart; $pageNumber <= $pageEnd; $pageNumber++): ?>
+                    <li class="page-item <?= $pageNumber === $currentTaskPage ? 'active' : '' ?>">
+                        <?php if ($pageNumber === $currentTaskPage): ?>
+                            <span class="page-link" aria-current="page"><?= number_format($pageNumber) ?></span>
+                        <?php else: ?>
+                            <a class="page-link" href="<?= e(todoPageUrl($pageNumber, $paginationParams)) ?>"><?= number_format($pageNumber) ?></a>
+                        <?php endif; ?>
+                    </li>
+                <?php endfor; ?>
+
+                <?php if ($pageEnd < $taskTotalPages): ?>
+                    <?php if ($pageEnd < $taskTotalPages - 1): ?><li class="page-item disabled"><span class="page-link">…</span></li><?php endif; ?>
+                    <li class="page-item"><a class="page-link" href="<?= e(todoPageUrl($taskTotalPages, $paginationParams)) ?>"><?= number_format($taskTotalPages) ?></a></li>
+                <?php endif; ?>
+
+                <?php if ($currentTaskPage < $taskTotalPages): ?>
+                    <li class="page-item"><a class="page-link" href="<?= e(todoPageUrl($currentTaskPage + 1, $paginationParams)) ?>" aria-label="صفحه بعدی">بعدی</a></li>
+                <?php else: ?>
+                    <li class="page-item disabled"><span class="page-link">بعدی</span></li>
+                <?php endif; ?>
+            </ul>
+        </nav>
+    </div>
+<?php elseif ($taskTotalFiltered > 0): ?>
+    <div class="text-muted small mt-3 mb-3">نمایش <?= number_format($taskRangeStart) ?> تا <?= number_format($taskRangeEnd) ?> از <?= number_format($taskTotalFiltered) ?> کار</div>
 <?php endif; ?>
 
 <!-- ═══════════════════════════════════════════════════════════
