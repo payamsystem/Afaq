@@ -166,6 +166,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         $pdo->prepare($sql)->execute($params);
 
+                        // A password change invalidates every outstanding recovery link for this account.
+                        if ($password !== '') {
+                            $pdo->prepare("DELETE FROM password_resets WHERE user_id = ?")->execute([$id]);
+                        }
+
                         $pdo->prepare("DELETE FROM user_groups WHERE user_id = ?")->execute([$id]);
                         foreach ($group_ids as $gid) {
                             $pdo->prepare("INSERT INTO user_groups (user_id, group_id) VALUES (?,?)")
