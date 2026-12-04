@@ -422,6 +422,18 @@ $categories = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $catMap = [];
 foreach ($categories as $category) $catMap[(int)$category['id']] = $category;
 
+// Fetch all category task counts in one query (avoids one COUNT query per category).
+$categoryCounts = [];
+$countStmt = $pdo->prepare("SELECT category_id, COUNT(*) AS task_count
+    FROM items
+    WHERE user_id = ? AND item_type = 'task' AND remind_at IS NULL
+      AND deleted_at IS NULL AND category_id IS NOT NULL
+    GROUP BY category_id");
+$countStmt->execute([$uid]);
+foreach ($countStmt->fetchAll(PDO::FETCH_ASSOC) as $countRow) {
+    $categoryCounts[(int)$countRow['category_id']] = (int)$countRow['task_count'];
+}
+
 $filter = (string)($_GET['filter'] ?? 'active');
 if (!in_array($filter, ['all','active','done','trash'], true)) $filter = 'active';
 $categoryFilter = max(0, (int)($_GET['category'] ?? 0));
@@ -999,13 +1011,7 @@ require_once __DIR__ . '/includes/header.php';
                     <p class="text-muted text-center py-3">هنوز دسته‌ای نساختی.</p>
                 <?php else: ?>
                     <?php foreach ($categories as $cat):
-                        $countStmt = $pdo->prepare("
-                            SELECT COUNT(*) FROM items
-                            WHERE user_id = ? AND category_id = ?
-                              AND item_type='task' AND remind_at IS NULL AND deleted_at IS NULL
-                        ");
-                        $countStmt->execute([$uid, $cat['id']]);
-                        $cnt = (int)$countStmt->fetchColumn();
+                        $cnt = $categoryCounts[(int)$cat['id']] ?? 0;
                     ?>
                         <div class="td-cat-item">
                             <div class="td-cat-dot" style="background:<?= e($cat['color']) ?>"></div>
