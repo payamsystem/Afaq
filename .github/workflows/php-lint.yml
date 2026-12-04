@@ -1,0 +1,51 @@
+name: PHP syntax checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - fix/all-remaining-prs
+
+permissions:
+  contents: read
+
+jobs:
+  php-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Lint changed PHP files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          mapfile -t files < <(git diff --name-only --diff-filter=ACMR origin/main...HEAD -- '*.php')
+          if (("${#files[@]}" == 0)); then
+            echo "No changed PHP files to lint."
+            exit 0
+          fi
+          for file in "${files[@]}"; do
+            echo "Linting: $file"
+            php -l "$file"
+          done
+      - name: Validate changed JSON manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          mapfile -t files < <(git diff --name-only --diff-filter=ACMR origin/main...HEAD -- '*.json')
+          for file in "${files[@]}"; do
+            echo "Validating JSON: $file"
+            python -m json.tool "$file" >/dev/null
+          done

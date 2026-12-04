@@ -1,6 +1,12 @@
 <?php
 require_once 'config.php';
 
+// Recovery tokens are sensitive URL credentials: never expose them via referrers or caches.
+header('Referrer-Policy: no-referrer');
+header('Cache-Control: no-store, private, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+
 if (isLoggedIn()) {
     redirect('index.php');
 }
@@ -8,22 +14,32 @@ if (isLoggedIn()) {
 $error = '';
 $success = '';
 $valid = false;
-$token = trim($_GET['token'] ?? $_POST['token'] ?? '');
+$token = trim((string) ($_GET['token'] ?? $_POST['token'] ?? ''));
 
-if ($token) {
-    $stmt = $pdo->prepare("SELECT pr.*, u.username FROM password_resets pr JOIN users u ON u.id = pr.user_id WHERE pr.token = ? AND pr.expires_at > NOW()");
+if ($token !== '' && preg_match('/\\A[a-f0-9]{64}\\z/i', $token) === 1) {
+    $stmt = $pdo->prepare(
+        "SELECT pr.user_id, u.username
+         FROM password_resets pr
+         JOIN users u ON u.id = pr.user_id
+         WHERE pr.token = ? AND pr.expires_at > NOW()
+         LIMIT 1"
+    );
     $stmt->execute([$token]);
     $row = $stmt->fetch();
+
     if ($row) {
         $valid = true;
-        $user_id = $row['user_id'];
-        $username = $row['username'];
+        $user_id = (int) $row['user_id'];
+        $username = (string) $row['username'];
     }
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $valid) {
-    $password = $_POST['password'] ?? '';
-    $confirm  = $_POST['confirm_password'] ?? '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !verifyCsrf()) {
+    http_response_code(403);
+    $error = 'درخواست نامعتبر است. صفحه را تازه‌سازی کنید.';
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && $valid) {
+    $password = (string) ($_POST['password'] ?? '');
+    $confirm  = (string) ($_POST['confirm_password'] ?? '');
 
     if (strlen($password) < 8) {
         $error = 'رمز عبور باید حداقل ۸ کاراکتر باشد.';
@@ -31,10 +47,59 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $valid) {
         $error = 'رمز و تکرار آن یکسان نیستند.';
     } else {
         $hash = password_hash($password, PASSWORD_DEFAULT);
-        $pdo->prepare("UPDATE users SET password = ? WHERE id = ?")->execute([$hash, $user_id]);
-        $pdo->prepare("DELETE FROM password_resets WHERE user_id = ?")->execute([$user_id]);
-        $success = 'رمز عبور با موفقیت تغییر کرد. حالا می‌توانید وارد شوید.';
-        $valid = false;
+
+        try {
+            // Use the same lock order as self-service/admin password changes:
+            // user row first, then reset-token rows. This avoids a user/token lock cycle.
+            // ترتیب قفل‌گذاری با تغییر رمز کاربر و مدیر یکسان است: ابتدا کاربر، سپس توکن.
+            $pdo->beginTransaction();
+
+            $userLock = $pdo->prepare("SELECT id FROM users WHERE id = ? LIMIT 1 FOR UPDATE");
+            $userLock->execute([$user_id]);
+            $lockedUserId = $userLock->fetchColumn();
+
+            $lockedTokenUserId = false;
+            if ($lockedUserId !== false) {
+                // Re-check and lock the exact token inside the transaction.
+                $tokenLock = $pdo->prepare(
+                    "SELECT user_id
+                     FROM password_resets
+                     WHERE token = ? AND user_id = ? AND expires_at > NOW()
+                     LIMIT 1
+                     FOR UPDATE"
+                );
+                $tokenLock->execute([$token, $user_id]);
+                $lockedTokenUserId = $tokenLock->fetchColumn();
+            }
+
+            if ($lockedUserId === false || $lockedTokenUserId === false) {
+                $pdo->rollBack();
+                $valid = false;
+                $error = 'لینک بازیابی نامعتبر یا منقضی شده است. دوباره درخواست بازیابی بدهید.';
+            } else {
+                $update = $pdo->prepare("UPDATE users SET password = ? WHERE id = ?");
+                $update->execute([$hash, (int) $lockedUserId]);
+
+                if ($update->rowCount() !== 1) {
+                    throw new RuntimeException('Password reset user update did not affect exactly one row.');
+                }
+
+                // Consume every outstanding reset link for this account.
+                $delete = $pdo->prepare("DELETE FROM password_resets WHERE user_id = ?");
+                $delete->execute([(int) $lockedUserId]);
+
+                $pdo->commit();
+                $success = 'رمز عبور با موفقیت تغییر کرد. حالا می‌توانید وارد شوید.';
+                $valid = false;
+            }
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('Password reset transaction failed: ' . $exception->getMessage());
+            $valid = false;
+            $error = 'در تغییر رمز عبور خطایی رخ داد. لطفاً دوباره لینک بازیابی درخواست کنید.';
+        }
     }
 }
 
@@ -222,6 +287,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
                 </a>
             <?php else: ?>
                 <form method="POST">
+                    <?= csrfField() ?>
                     <input type="hidden" name="token" value="<?= e($token) ?>">
 
                     <div class="auth-field">

@@ -19,8 +19,9 @@ $permissions = [
     'reminders' => function_exists('canAccess') && canAccess('reminders'),
     'events'    => function_exists('canAccess') && canAccess('events'),
     'habits'    => function_exists('canAccess') && canAccess('habits'),
-    // مخاطبین در نسخه فعلی یک بخش مستقل و قابل استفاده از منوی حساب کاربر است.
-    'contacts'  => true,
+    // جستجو باید دقیقاً از همان مجوز ماژول مخاطبین پیروی کند.
+    // Search must respect the same contacts-module permission as the contacts page.
+    'contacts'  => function_exists('canAccess') && canAccess('contacts'),
 ];
 
 function globalSearchLimitText(string $value, int $limit): string

@@ -73,17 +73,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (strlen($new_pass) < 8) {
             $error = 'رمز عبور باید حداقل ۸ کاراکتر باشد.';
         } else {
-            $stmt = $pdo->prepare("SELECT password FROM users WHERE id = ?");
-            $stmt->execute([currentUserId()]);
-            $user = $stmt->fetch();
+            try {
+                $pdo->beginTransaction();
+                $stmt = $pdo->prepare("SELECT password FROM users WHERE id = ? FOR UPDATE");
+                $stmt->execute([currentUserId()]);
+                $user = $stmt->fetch();
 
-            if ($user && password_verify($current_pass, $user['password'])) {
-                $hash = password_hash($new_pass, PASSWORD_DEFAULT);
-                $pdo->prepare("UPDATE users SET password = ? WHERE id = ?")
-                    ->execute([$hash, currentUserId()]);
-                $message = 'رمز عبور با موفقیت تغییر کرد.';
-            } else {
-                $error = 'رمز عبور فعلی اشتباه است.';
+                if (!$user || !password_verify($current_pass, $user['password'])) {
+                    $pdo->rollBack();
+                    $error = 'رمز عبور فعلی اشتباه است.';
+                } else {
+                    $hash = password_hash($new_pass, PASSWORD_DEFAULT);
+                    $pdo->prepare("UPDATE users SET password = ? WHERE id = ?")
+                        ->execute([$hash, currentUserId()]);
+
+                    // Revoke outstanding recovery links in the same transaction.
+                    // لینک‌های بازیابی قبلی باید هم‌زمان با تغییر رمز باطل شوند.
+                    $pdo->prepare("DELETE FROM password_resets WHERE user_id = ?")
+                        ->execute([currentUserId()]);
+
+                    $pdo->commit();
+                    $message = 'رمز عبور با موفقیت تغییر کرد.';
+                }
+            } catch (Throwable $exception) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                error_log('Self-service password change failed: ' . $exception->getMessage());
+                $error = 'تغییر رمز عبور انجام نشد. دوباره تلاش کنید.';
             }
         }
     }

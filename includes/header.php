@@ -259,7 +259,14 @@ if (!empty($current_page)) {
                     <li><a class="dropdown-item" href="<?= $adminBase ?>index.php"><i class="bi bi-speedometer2 me-2"></i> پنل مدیریت</a></li>
                     <?php endif; ?>
                     <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item text-danger" href="<?= $base ?>logout.php"><i class="bi bi-box-arrow-right me-2"></i> خروج</a></li>
+                    <li>
+                        <form method="post" action="<?= $base ?>logout.php" class="m-0">
+                            <?= csrfField() ?>
+                            <button type="submit" class="dropdown-item text-danger w-100 text-start border-0 bg-transparent">
+                                <i class="bi bi-box-arrow-right me-2"></i> خروج
+                            </button>
+                        </form>
+                    </li>
                 </ul>
             </div>
         </div>

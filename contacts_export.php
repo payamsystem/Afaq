@@ -80,6 +80,33 @@ function ce_csv_join(array $rows, string $key, string $separator = ' | '): strin
     return implode($separator, $values);
 }
 
+/**
+ * Prevent spreadsheet applications from evaluating untrusted CSV cells as formulas.
+ * Prefixes formula-leading values (including those preceded by control/space bytes)
+ * with an apostrophe while leaving ordinary contact data unchanged.
+ */
+function ce_csv_safe_cell($value): string
+{
+    $value = (string)($value ?? '');
+
+    // A UTF-8 BOM before a formula must not bypass spreadsheet protection.
+    if (strncmp($value, "\xEF\xBB\xBF", 3) === 0) {
+        $value = substr($value, 3);
+    }
+
+    if (
+        $value !== '' &&
+        (
+            preg_match('/^[\x00-\x20]*[=+\-@]/', $value) === 1 ||
+            preg_match('/^[\t\r\n]/', $value) === 1
+        )
+    ) {
+        return "'" . $value;
+    }
+
+    return $value;
+}
+
 try {
     $where = ['c.user_id = ?', 'c.deleted_at IS NULL'];
     $params = [$uid];
@@ -158,13 +185,14 @@ try {
             }
             $linkValues = [];
             foreach ($links[$id] ?? [] as $l) $linkValues[] = ce_text($l['platform'] ?? 'other') . ': ' . ce_text($l['url'] ?? '');
-            fputcsv($out, [
+            $csvRow = [
                 ce_text($c['first_name'] ?? ''), ce_text($c['middle_name'] ?? ''), ce_text($c['last_name'] ?? ''), $name,
                 ce_text($c['nickname'] ?? ''), ce_text($c['company'] ?? ''), ce_text($c['job_title'] ?? ''), ce_text($c['department'] ?? ''),
                 ce_text($c['birthday'] ?? ''), ce_text($c['anniversary'] ?? ''), ce_csv_join($phoneRows, 'phone'), ce_csv_join($emailRows, 'email'),
                 implode(' | ', array_filter($addressValues)), ce_text($c['website'] ?? ''), implode(' | ', array_filter($linkValues)),
                 ce_text($c['notes'] ?? ''), !empty($c['is_favorite']) ? 'Yes' : 'No'
-            ]);
+            ];
+            fputcsv($out, array_map('ce_csv_safe_cell', $csvRow));
         }
         fclose($out);
         exit;
