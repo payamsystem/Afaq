@@ -331,18 +331,31 @@ function ci_mark_duplicates(PDO $pdo, int $uid, array &$records): void
         foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $value) $existingEmails[(string) $value] = true;
     }
 
+    // Also detect duplicates within the uploaded file, not only in saved contacts.
+    $seenPhones = [];
+    $seenEmails = [];
+
     foreach ($records as &$record) {
         $duplicate = false;
+
         foreach (($record['phones'] ?? []) as $phone) {
             $value = ci_normalize_phone((string) ($phone['value'] ?? ''));
-            if ($value !== '' && isset($existingPhones[$value])) { $duplicate = true; break; }
-        }
-        if (!$duplicate) {
-            foreach (($record['emails'] ?? []) as $email) {
-                $value = strtolower(trim((string) ($email['value'] ?? '')));
-                if ($value !== '' && isset($existingEmails[$value])) { $duplicate = true; break; }
+            if ($value === '') continue;
+            if (isset($existingPhones[$value]) || isset($seenPhones[$value])) {
+                $duplicate = true;
             }
+            $seenPhones[$value] = true;
         }
+
+        foreach (($record['emails'] ?? []) as $email) {
+            $value = strtolower(trim((string) ($email['value'] ?? '')));
+            if ($value === '') continue;
+            if (isset($existingEmails[$value]) || isset($seenEmails[$value])) {
+                $duplicate = true;
+            }
+            $seenEmails[$value] = true;
+        }
+
         $record['duplicate'] = $duplicate;
     }
     unset($record);
