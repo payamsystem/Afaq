@@ -1,5 +1,6 @@
 <?php
 require_once 'config.php';
+require_once __DIR__ . '/app/Core/RateLimiter.php';
 
 if (isLoggedIn()) {
     redirect('index.php');
@@ -13,27 +14,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $username = trim($_POST['username'] ?? '');
         $password = $_POST['password'] ?? '';
+        $clientIp = $_SERVER['REMOTE_ADDR'] ?? '';
 
-        if ($username && $password) {
-            $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ?");
-            $stmt->execute([$username]);
-            $user = $stmt->fetch();
-
-            if ($user && password_verify($password, $user['password'])) {
-                if (!(int)$user['is_active']) {
-                    $error = 'حساب کاربری شما هنوز فعال نشده است. منتظر تأیید مدیر باشید.';
-                } else {
-                    session_regenerate_id(true);
-                    $_SESSION['user_id']   = $user['id'];
-                    $_SESSION['username']  = $user['username'];
-                    $_SESSION['role']      = $user['role'] ?? 'user';
-                    $_SESSION['user_lang'] = $user['language'] ?? 'fa';
-                    $_SESSION['lang']      = $user['language'] ?? getSetting('default_language', 'fa');
-                    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-                    redirect('index.php');
-                }
+        if ($username !== '' && $password !== '') {
+            if (RateLimiter::tooManyAttempts($username, $clientIp)) {
+                $error = 'تلاش‌های ناموفق بیش از حد مجاز است. لطفاً ۱۵ دقیقه دیگر دوباره تلاش کنید.';
             } else {
-                $error = 'نام کاربری یا رمز عبور اشتباه است.';
+                $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ?");
+                $stmt->execute([$username]);
+                $user = $stmt->fetch();
+
+                if ($user && password_verify($password, $user['password'])) {
+                    if (!(int) $user['is_active']) {
+                        $error = 'حساب کاربری شما هنوز فعال نشده است. منتظر تأیید مدیر باشید.';
+                    } else {
+                        RateLimiter::clear($username, $clientIp);
+                        session_regenerate_id(true);
+                        $_SESSION['user_id']   = $user['id'];
+                        $_SESSION['username']  = $user['username'];
+                        $_SESSION['role']      = $user['role'] ?? 'user';
+                        $_SESSION['user_lang'] = $user['language'] ?? 'fa';
+                        $_SESSION['lang']      = $user['language'] ?? getSetting('default_language', 'fa');
+                        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+                        redirect('index.php');
+                    }
+                } else {
+                    RateLimiter::hit($username, $clientIp);
+                    $error = 'نام کاربری یا رمز عبور اشتباه است.';
+                }
             }
         } else {
             $error = 'لطفاً همه فیلدها را پر کنید.';
