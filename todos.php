@@ -448,15 +448,36 @@ $progressPercent = $totalTasks > 0 ? (int)round($doneTasks * 100 / $totalTasks) 
 
 $sort = (string)($_GET['sort'] ?? 'default');
 $sortOptions = [
-    'default' => "CASE priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END, (due_at IS NULL) ASC, due_at ASC, created_at DESC",
-    'newest' => 'created_at DESC', 'oldest' => 'created_at ASC',
-    'priority' => "CASE priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END, created_at DESC",
-    'due' => '(due_at IS NULL) ASC, due_at ASC, created_at DESC'
+    'default' => "CASE priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END, (due_at IS NULL) ASC, due_at ASC, created_at DESC, id DESC",
+    'newest' => 'created_at DESC, id DESC',
+    'oldest' => 'created_at ASC, id ASC',
+    'priority' => "CASE priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END, created_at DESC, id DESC",
+    'due' => '(due_at IS NULL) ASC, due_at ASC, created_at DESC, id DESC'
 ];
 if (!isset($sortOptions[$sort])) $sort = 'default';
-$stmt = $pdo->prepare("SELECT * FROM items WHERE $where ORDER BY {$sortOptions[$sort]}");
-$stmt->execute($params);
+
+// Load a bounded page instead of fetching the user's entire task history.
+$pageSize = 50;
+$page = max(1, min(1000000, (int)($_GET['page'] ?? 1)));
+$countStmt = $pdo->prepare("SELECT COUNT(*) FROM items WHERE $where");
+$countStmt->execute($params);
+$filteredTaskCount = (int)$countStmt->fetchColumn();
+$totalPages = max(1, (int)ceil($filteredTaskCount / $pageSize));
+$page = min($page, $totalPages);
+$pageOffset = ($page - 1) * $pageSize;
+
+$stmt = $pdo->prepare("SELECT * FROM items WHERE $where ORDER BY {$sortOptions[$sort]} LIMIT ? OFFSET ?");
+foreach ($params as $index => $value) {
+    $stmt->bindValue($index + 1, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+}
+$stmt->bindValue(count($params) + 1, $pageSize, PDO::PARAM_INT);
+$stmt->bindValue(count($params) + 2, $pageOffset, PDO::PARAM_INT);
+$stmt->execute();
 $todos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+$paginationParams = ['filter' => $filter, 'sort' => $sort];
+if ($categoryFilter > 0) $paginationParams['category'] = $categoryFilter;
+if ($search !== '') $paginationParams['q'] = $search;
 
 $edit_todo = null;
 if (isset($_GET['edit']) && ctype_digit((string)$_GET['edit'])) {
@@ -784,6 +805,30 @@ require_once __DIR__ . '/includes/header.php';
             </div>
         </div>
     <?php endforeach; ?>
+<?php endif; ?>
+
+<?php if ($filteredTaskCount > 0): ?>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 my-3">
+        <small class="text-muted">
+            نمایش <?= number_format($pageOffset + 1) ?> تا <?= number_format(min($pageOffset + count($todos), $filteredTaskCount)) ?>
+            از <?= number_format($filteredTaskCount) ?> کار
+        </small>
+        <?php if ($totalPages > 1): ?>
+            <nav aria-label="صفحه‌بندی کارها">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>">
+                        <a class="page-link" href="?<?= e(http_build_query($paginationParams + ['page' => max(1, $page - 1)])) ?>" aria-label="صفحه قبل">قبلی</a>
+                    </li>
+                    <li class="page-item disabled">
+                        <span class="page-link"><?= number_format($page) ?> / <?= number_format($totalPages) ?></span>
+                    </li>
+                    <li class="page-item <?= $page >= $totalPages ? 'disabled' : '' ?>">
+                        <a class="page-link" href="?<?= e(http_build_query($paginationParams + ['page' => min($totalPages, $page + 1)])) ?>" aria-label="صفحه بعد">بعدی</a>
+                    </li>
+                </ul>
+            </nav>
+        <?php endif; ?>
+    </div>
 <?php endif; ?>
 
 <!-- ═══════════════════════════════════════════════════════════
