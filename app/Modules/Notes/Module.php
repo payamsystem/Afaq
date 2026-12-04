@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Notes;
 
-use App\Core\Kernel;
 use App\Core\Contracts\ModuleInterface;
+use App\Core\Kernel;
 
 final class Module implements ModuleInterface
 {
@@ -15,6 +15,8 @@ final class Module implements ModuleInterface
 
     public function register(Kernel $kernel): void
     {
-        // Notes module registration
+        $kernel->addTimelineProvider(
+            new NotesTimelineProvider($kernel->pdo())
+        );
     }
 }
