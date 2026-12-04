@@ -227,7 +227,7 @@ body {
   backdrop-filter:blur(18px);
 }
 .auth-form-side::before {
-  content:"\\f4da";
+  content:"\f4da";
   position:absolute;
   top:-31px;
   right:calc(50% - 32px);
