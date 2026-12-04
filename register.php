@@ -10,19 +10,32 @@ $allow_registration = getSetting('allow_registration', '1') === '1';
 $error = '';
 $success = '';
 
+$registrationSiteUrl = trim((string) SITE_URL);
+$registrationUrlParts = $registrationSiteUrl !== '' ? parse_url($registrationSiteUrl) : false;
+$registrationUrlValid = filter_var($registrationSiteUrl, FILTER_VALIDATE_URL)
+    && is_array($registrationUrlParts)
+    && strtolower((string) ($registrationUrlParts['scheme'] ?? '')) === 'https'
+    && !empty($registrationUrlParts['host'])
+    && !isset($registrationUrlParts['user'])
+    && !isset($registrationUrlParts['pass'])
+    && !isset($registrationUrlParts['query'])
+    && !isset($registrationUrlParts['fragment'])
+    && !preg_match('/[\\r\\n\\x00-\\x20]/', $registrationSiteUrl);
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $allow_registration) {
     if (!verifyCsrf()) {
+        http_response_code(403);
         $error = 'درخواست نامعتبر است. صفحه را رفرش کنید.';
     }
 
-    $username   = trim($_POST['username'] ?? '');
-    $email      = trim($_POST['email'] ?? '');
-    $password   = $_POST['password'] ?? '';
-    $confirm    = $_POST['confirm_password'] ?? '';
-    $full_name  = trim($_POST['full_name'] ?? '');
+    $username   = trim((string) ($_POST['username'] ?? ''));
+    $email      = trim((string) ($_POST['email'] ?? ''));
+    $password   = (string) ($_POST['password'] ?? '');
+    $confirm    = (string) ($_POST['confirm_password'] ?? '');
+    $full_name  = trim((string) ($_POST['full_name'] ?? ''));
 
-    if ($error) {
-        // CSRF failed
+    if ($error !== '') {
+        // CSRF validation failed.
     } elseif (!$username || !$email || !$password || !$confirm) {
         $error = 'لطفاً همه فیلدهای ضروری را پر کنید.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -31,60 +44,93 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $allow_registration) {
         $error = 'رمز عبور و تکرار آن یکسان نیستند.';
     } elseif (strlen($password) < 8) {
         $error = 'رمز عبور باید حداقل ۸ کاراکتر باشد.';
+    } elseif (!$registrationUrlValid) {
+        error_log('Registration blocked: canonical HTTPS SITE_URL is not configured.');
+        $error = 'ثبت‌نام در حال حاضر امکان‌پذیر نیست. لطفاً بعداً تلاش کنید.';
     } else {
-        $stmt = $pdo->prepare("SELECT id FROM users WHERE username = ? OR email = ?");
-        $stmt->execute([$username, $email]);
-        if ($stmt->fetch()) {
-            $error = 'نام کاربری یا ایمیل قبلاً ثبت شده است.';
+        $requestIp = filter_var($_SERVER['REMOTE_ADDR'] ?? '', FILTER_VALIDATE_IP)
+            ? (string) $_SERVER['REMOTE_ADDR']
+            : null;
+        $rateIdentity = substr(strtolower($email), 0, 190);
+
+        $emailCountStmt = $pdo->prepare(
+            "SELECT COUNT(*) FROM login_attempts
+             WHERE username_or_email = ?
+               AND failure_reason = 'registration'
+               AND attempted_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)"
+        );
+        $emailCountStmt->execute([$rateIdentity]);
+        $emailRequestCount = (int) $emailCountStmt->fetchColumn();
+
+        $ipRequestCount = 0;
+        if ($requestIp !== null) {
+            $ipCountStmt = $pdo->prepare(
+                "SELECT COUNT(*) FROM login_attempts
+                 WHERE ip_address = ?
+                   AND failure_reason = 'registration'
+                   AND attempted_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)"
+            );
+            $ipCountStmt->execute([$requestIp]);
+            $ipRequestCount = (int) $ipCountStmt->fetchColumn();
+        }
+
+        if ($requestIp === null || $emailRequestCount >= 5 || $ipRequestCount >= 5) {
+            $error = 'تعداد درخواست‌های ثبت‌نام بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.';
         } else {
-            $hash = password_hash($password, PASSWORD_DEFAULT);
-            $stmt = $pdo->prepare("INSERT INTO users (username, email, full_name, password, role, is_active) VALUES (?, ?, ?, ?, 'user', 0)");
-            $stmt->execute([$username, $email, $full_name, $hash]);
+            $userAgent = substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 500);
+            $pdo->prepare(
+                "INSERT INTO login_attempts
+                 (username_or_email, ip_address, is_successful, failure_reason, user_agent, attempted_at)
+                 VALUES (?, ?, 0, 'registration', ?, NOW())"
+            )->execute([$rateIdentity, $requestIp, $userAgent]);
 
-            $newUserId = (int)$pdo->lastInsertId();
+            $stmt = $pdo->prepare("SELECT id FROM users WHERE username = ? OR email = ?");
+            $stmt->execute([$username, $email]);
+            if ($stmt->fetch()) {
+                $error = 'نام کاربری یا ایمیل قبلاً ثبت شده است.';
+            } else {
+                $hash = password_hash($password, PASSWORD_DEFAULT);
+                $stmt = $pdo->prepare("INSERT INTO users (username, email, full_name, password, role, is_active) VALUES (?, ?, ?, ?, 'user', 0)");
+                $stmt->execute([$username, $email, $full_name, $hash]);
 
-            $activationToken = bin2hex(random_bytes(32));
-            $activationExpires = date('Y-m-d H:i:s', time() + 86400 * 2);
-            $pdo->prepare("UPDATE users SET activation_token = ?, activation_expires = ? WHERE id = ?")
-                ->execute([$activationToken, $activationExpires, $newUserId]);
+                $newUserId = (int) $pdo->lastInsertId();
+                $activationToken = bin2hex(random_bytes(32));
+                $activationExpires = date('Y-m-d H:i:s', time() + 86400 * 2);
+                $pdo->prepare("UPDATE users SET activation_token = ?, activation_expires = ? WHERE id = ?")
+                    ->execute([$activationToken, $activationExpires, $newUserId]);
 
-            require_once 'includes/mailer.php';
+                require_once 'includes/mailer.php';
 
-            $adminEmail = getSetting('admin_email', '');
-            if ($adminEmail && filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
-                $adminBody = '
-                <div style="font-family:Tahoma,Arial;direction:rtl;text-align:right">
-                    <h3>ثبت‌نام کاربر جدید</h3>
-                    <p>یک کاربر جدید در سایت ثبت‌نام کرده است:</p>
-                    <ul>
-                        <li>نام کاربری: <b>' . htmlspecialchars($username) . '</b></li>
-                        <li>ایمیل: ' . htmlspecialchars($email) . '</li>
-                        <li>نام: ' . htmlspecialchars($full_name ?: '—') . '</li>
-                    </ul>
-                    <p>از پنل مدیریت می‌توانید حساب را فعال کنید.</p>
-                </div>';
-                @sendMail($adminEmail, 'ثبت‌نام کاربر جدید - ' . siteName(), $adminBody);
-            }
+                $adminEmail = getSetting('admin_email', '');
+                if ($adminEmail && filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
+                    $adminBody = '
+                    <div style="font-family:Tahoma,Arial;direction:rtl;text-align:right">
+                        <h3>ثبت‌نام کاربر جدید</h3>
+                        <p>یک کاربر جدید در سایت ثبت‌نام کرده است:</p>
+                        <ul>
+                            <li>نام کاربری: <b>' . htmlspecialchars($username, ENT_QUOTES, 'UTF-8') . '</b></li>
+                            <li>ایمیل: ' . htmlspecialchars($email, ENT_QUOTES, 'UTF-8') . '</li>
+                            <li>نام: ' . htmlspecialchars($full_name ?: '—', ENT_QUOTES, 'UTF-8') . '</li>
+                        </ul>
+                        <p>از پنل مدیریت می‌توانید حساب را فعال کنید.</p>
+                    </div>';
+                    @sendMail($adminEmail, 'ثبت‌نام کاربر جدید - ' . siteName(), $adminBody);
+                }
 
-            if ($email) {
-                $activateLink = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http')
-                    . '://' . $_SERVER['HTTP_HOST']
-                    . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\')
-                    . '/activate.php?token=' . $activationToken;
-
+                $activateLink = rtrim($registrationSiteUrl, '/') . '/activate.php?token=' . rawurlencode($activationToken);
                 $userBody = '
                 <div style="font-family:Tahoma,Arial;direction:rtl;text-align:right">
-                    <h3>خوش آمدید به ' . htmlspecialchars(siteName()) . '</h3>
-                    <p>سلام ' . htmlspecialchars($username) . '،</p>
+                    <h3>خوش آمدید به ' . htmlspecialchars(siteName(), ENT_QUOTES, 'UTF-8') . '</h3>
+                    <p>سلام ' . htmlspecialchars($username, ENT_QUOTES, 'UTF-8') . '،</p>
                     <p>ثبت‌نام شما انجام شد. برای فعال‌سازی حساب روی دکمه زیر کلیک کنید:</p>
-                    <p><a href="' . $activateLink . '" style="background:#0d6efd;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">فعال‌سازی حساب</a></p>
+                    <p><a href="' . htmlspecialchars($activateLink, ENT_QUOTES, 'UTF-8') . '" style="background:#0d6efd;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">فعال‌سازی حساب</a></p>
                     <p style="color:#666;font-size:13px">اگر لینک کار نکرد، ممکن است نیاز به تأیید نهایی مدیر باشد.</p>
                     <p style="color:#666;font-size:13px">این لینک تا ۲ روز معتبر است.</p>
                 </div>';
                 @sendMail($email, 'فعال‌سازی حساب - ' . siteName(), $userBody);
-            }
 
-            $success = 'ثبت‌نام با موفقیت انجام شد. لینک فعال‌سازی به ایمیل شما ارسال شد.';
+                $success = 'ثبت‌نام با موفقیت انجام شد. لینک فعال‌سازی به ایمیل شما ارسال شد.';
+            }
         }
     }
 }
