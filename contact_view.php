@@ -9,6 +9,13 @@ $page_title = 'پرونده مخاطب';
 $uid = (int) currentUserId();
 
 function cv_h($v): string { return e((string)($v ?? '')); }
+function cv_safe_http_url($value): string {
+    $url = trim((string) ($value ?? ''));
+    if ($url === '' || preg_match('/[\\x00-\\x20\\x7f]/', $url)) return '';
+    $parts = parse_url($url);
+    if (!is_array($parts) || empty($parts['host']) || empty($parts['scheme'])) return '';
+    return in_array(strtolower((string) $parts['scheme']), ['http', 'https'], true) ? $url : '';
+}
 function cv_first(array $row, array $keys): string {
     foreach ($keys as $key) if (isset($row[$key]) && trim((string)$row[$key]) !== '') return trim((string)$row[$key]);
     return '';
@@ -52,7 +59,7 @@ require_once __DIR__ . '/includes/header.php';
  <div class="card shadow-sm mb-3"><div class="card-body">
   <div class="d-flex align-items-center gap-3"><div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold" style="width:64px;height:64px;font-size:26px"><?=cv_h(function_exists('mb_substr')?mb_substr((string)$contact['name'],0,1,'UTF-8'):substr((string)$contact['name'],0,1))?></div><div><h4 class="mb-1"><?=cv_h($contact['name'])?> <?php if((int)($contact['is_favorite']??0)===1): ?><i class="bi bi-star-fill text-warning"></i><?php endif; ?></h4><div class="text-muted"><?=cv_h(trim(($contact['company']??'').' '.($contact['job_title']??'')))?></div></div></div>
   <hr><div class="row g-3 small">
-   <?php foreach ([['نام','first_name'],['نام خانوادگی','last_name'],['نام مستعار','nickname'],['شرکت','company'],['سمت','job_title'],['واحد','department'],['تاریخ تولد','birthday'],['سالگرد','anniversary'],['وب‌سایت','website']] as [$label,$key]): if(!empty($contact[$key])): ?><div class="col-6 col-md-4"><div class="text-muted"><?=cv_h($label)?></div><?php if($key==='website'): ?><a href="<?=cv_h($contact[$key])?>" target="_blank" rel="noopener"><?=cv_h($contact[$key])?></a><?php else: ?><div class="fw-semibold"><?=cv_h($contact[$key])?></div><?php endif; ?></div><?php endif; endforeach; ?>
+   <?php foreach ([['نام','first_name'],['نام خانوادگی','last_name'],['نام مستعار','nickname'],['شرکت','company'],['سمت','job_title'],['واحد','department'],['تاریخ تولد','birthday'],['سالگرد','anniversary'],['وب‌سایت','website']] as [$label,$key]): if(!empty($contact[$key])): ?><div class="col-6 col-md-4"><div class="text-muted"><?=cv_h($label)?></div><?php if($key==='website'): $websiteUrl=cv_safe_http_url($contact[$key]); ?><?php if($websiteUrl!==''): ?><a href="<?=cv_h($websiteUrl)?>" target="_blank" rel="noopener"><?=cv_h($contact[$key])?></a><?php else: ?><div class="fw-semibold"><?=cv_h($contact[$key])?></div><?php endif; ?><?php else: ?><div class="fw-semibold"><?=cv_h($contact[$key])?></div><?php endif; ?></div><?php endif; endforeach; ?>
   </div>
  </div></div>
  <div class="row g-3">
@@ -66,7 +73,7 @@ require_once __DIR__ . '/includes/header.php';
    <?php if(!$addresses): ?><span class="text-muted">نشانی‌ای ثبت نشده است.</span><?php else: foreach($addresses as $a): $addr=cv_first($a,['formatted_address','address','street','street_address','value']); $extra=implode('،',array_filter([cv_first($a,['city']),cv_first($a,['region','state']),cv_first($a,['postal_code']),cv_first($a,['country'])])); ?><div class="py-2 border-bottom"><div class="fw-semibold"><?=cv_h(cv_first($a,['label','type']) ?: 'نشانی')?></div><div><?=cv_h($addr)?></div><small class="text-muted"><?=cv_h($extra)?></small></div><?php endforeach; endif; ?>
   </div></div></div>
   <div class="col-12 col-lg-6"><div class="card h-100"><div class="card-header fw-bold"><i class="bi bi-link-45deg me-2"></i>پیوندها و شبکه‌های اجتماعی</div><div class="card-body">
-   <?php if(!$links): ?><span class="text-muted">پیوندی ثبت نشده است.</span><?php else: foreach($links as $l): $url=cv_first($l,['url','link_url','profile_url']); $label=cv_first($l,['label','link_type','type','platform']) ?: 'پیوند'; ?><div class="py-2 border-bottom"><span class="text-muted small"><?=cv_h($label)?></span><div><?php if($url!==''): ?><a href="<?=cv_h($url)?>" target="_blank" rel="noopener"><?=cv_h($url)?></a><?php else: ?><?=cv_h(cv_first($l,['username','value']))?><?php endif; ?></div></div><?php endforeach; endif; ?>
+   <?php if(!$links): ?><span class="text-muted">پیوندی ثبت نشده است.</span><?php else: foreach($links as $l): $url=cv_first($l,['url','link_url','profile_url']); $label=cv_first($l,['label','link_type','type','platform']) ?: 'پیوند'; ?><div class="py-2 border-bottom"><span class="text-muted small"><?=cv_h($label)?></span><div><?php $safeUrl=cv_safe_http_url($url); if($safeUrl!==''): ?><a href="<?=cv_h($safeUrl)?>" target="_blank" rel="noopener"><?=cv_h($url)?></a><?php elseif($url!==''): ?><?=cv_h($url)?><?php else: ?><?=cv_h(cv_first($l,['username','value']))?><?php endif; ?></div></div><?php endforeach; endif; ?>
   </div></div></div>
   <div class="col-12 col-lg-6"><div class="card h-100"><div class="card-header fw-bold"><i class="bi bi-people me-2"></i>گروه‌ها</div><div class="card-body"><?php if(!$groups): ?><span class="text-muted">عضو گروهی نیست.</span><?php else: ?><div class="d-flex flex-wrap gap-2"><?php foreach($groups as $gr): ?><span class="badge bg-light text-dark border"><?=cv_h(cv_first($gr,['name','title','group_name']))?></span><?php endforeach; ?></div><?php endif; ?></div></div></div>
   <div class="col-12 col-lg-6"><div class="card h-100"><div class="card-header fw-bold"><i class="bi bi-card-text me-2"></i>فیلدهای سفارشی</div><div class="card-body"><?php if(!$custom): ?><span class="text-muted">فیلد سفارشی ثبت نشده است.</span><?php else: foreach($custom as $f): ?><div class="py-1"><span class="text-muted"><?=cv_h(cv_first($f,['field_name','name','label','field_key']))?>:</span> <?=cv_h(cv_first($f,['field_value','value','content']))?></div><?php endforeach; endif; ?></div></div></div>
