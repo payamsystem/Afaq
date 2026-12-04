@@ -411,6 +411,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
             transition: color 0.2s;
         }
         .auth-input-wrap .toggle-pass:hover { color: var(--auth-input-focus); }
+        .auth-input-wrap .toggle-pass svg { display: block; width: 20px; height: 20px; }
 
         .auth-btn {
             width: 100%;
@@ -610,8 +611,11 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
                             <input type="password" name="password" id="password" placeholder="حداقل ۸ کاراکتر" required minlength="8"
                                    autocomplete="new-password">
                             <i class="bi bi-lock"></i>
-                            <button type="button" class="toggle-pass" data-target="password" tabindex="-1" title="نمایش رمز">
-                                <i class="bi bi-eye"></i>
+                            <button type="button" class="toggle-pass" data-target="password" aria-label="نمایش رمز عبور" aria-pressed="false" title="نمایش رمز">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
                             </button>
                         </div>
                     </div>
@@ -622,8 +626,11 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
                             <input type="password" name="confirm_password" id="confirm_password" placeholder="همان رمز بالا" required minlength="8"
                                    autocomplete="new-password">
                             <i class="bi bi-lock-fill"></i>
-                            <button type="button" class="toggle-pass" data-target="confirm_password" tabindex="-1" title="نمایش رمز">
-                                <i class="bi bi-eye"></i>
+                            <button type="button" class="toggle-pass" data-target="confirm_password" aria-label="نمایش رمز عبور" aria-pressed="false" title="نمایش رمز">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
                             </button>
                         </div>
                     </div>
@@ -670,17 +677,24 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
 })();
 
 // ─── Toggle password visibility ───
-document.querySelectorAll('.toggle-pass').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-        const target = document.getElementById(btn.dataset.target);
-        if (!target) return;
-        const isPass = target.type === 'password';
-        target.type = isPass ? 'text' : 'password';
-        btn.innerHTML = isPass
-            ? '<i class="bi bi-eye-slash"></i>'
-            : '<i class="bi bi-eye"></i>';
+(function() {
+    const eyeIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+    const eyeOffIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 18 18"></path><path d="M10.6 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.8"></path><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.4 0 2.7-.3 3.8-.8"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path></svg>';
+
+    document.querySelectorAll('.toggle-pass[data-target]').forEach(function(toggle) {
+        const passInput = document.getElementById(toggle.dataset.target);
+        if (!passInput) return;
+
+        toggle.addEventListener('click', function() {
+            const isPass = passInput.type === 'password';
+            passInput.type = isPass ? 'text' : 'password';
+            toggle.innerHTML = isPass ? eyeOffIcon : eyeIcon;
+            toggle.setAttribute('aria-pressed', isPass ? 'true' : 'false');
+            toggle.setAttribute('aria-label', isPass ? 'پنهان کردن رمز عبور' : 'نمایش رمز عبور');
+            toggle.title = isPass ? 'پنهان کردن رمز' : 'نمایش رمز';
+        });
     });
-});
+})();
 </script>
 
 </body>
