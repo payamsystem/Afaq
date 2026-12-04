@@ -173,6 +173,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         $pdo->prepare($sql)->execute($params);
 
+                        // Disabled accounts must not retain persistent login access.
+                        if (!$is_active) {
+                            RememberMe::revokeAll((int) $id);
+                        }
+
                         // A password change invalidates recovery links and remembered sessions.
                         if ($password !== '') {
                             RememberMe::revokeAll((int) $id);
