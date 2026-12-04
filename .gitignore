@@ -1,0 +1,38 @@
+# Database credentials
+/config.local.php
+/private/database.php
+.env
+.env.*
+
+# Database dumps and backups
+*.sql
+*.sql.gz
+*.dump
+*.bak
+*.backup
+*.zip
+
+# Logs
+*.log
+/error_log
+/admin/error_log
+
+# Temporary and cache files
+/tmp/
+/cache/
+*.tmp
+
+# User uploaded files
+/uploads/*
+!/uploads/.htaccess
+
+# Diagnostic endpoints
+/core-test.php
+/module-manager-test.php
+/admin/test_simple.php
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
