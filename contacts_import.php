@@ -257,36 +257,63 @@ function ci_parse_csv(string $content): array
     return $records;
 }
 
-function ci_contact_exists(PDO $pdo, int $uid, array $record): bool
+function ci_mark_duplicates(PDO $pdo, int $uid, array &$records): void
 {
     $phones = [];
-    foreach (($record['phones'] ?? []) as $phone) {
-        $normalized = ci_normalize_phone((string)($phone['value'] ?? ''));
-        if ($normalized !== '') $phones[] = $normalized;
-    }
     $emails = [];
-    foreach (($record['emails'] ?? []) as $email) {
-        $normalized = strtolower(trim((string)($email['value'] ?? '')));
-        if ($normalized !== '') $emails[] = $normalized;
+    foreach ($records as $record) {
+        foreach (($record['phones'] ?? []) as $phone) {
+            $value = ci_normalize_phone((string) ($phone['value'] ?? ''));
+            if ($value !== '') $phones[$value] = true;
+        }
+        foreach (($record['emails'] ?? []) as $email) {
+            $value = strtolower(trim((string) ($email['value'] ?? '')));
+            if ($value !== '') $emails[$value] = true;
+        }
     }
 
-    foreach ($phones as $phone) {
-        $stmt = $pdo->prepare("SELECT 1 FROM contact_phones WHERE user_id=? AND normalized_phone=? LIMIT 1");
-        $stmt->execute([$uid, $phone]);
-        if ($stmt->fetchColumn()) return true;
-        $stmt = $pdo->prepare("SELECT 1 FROM contacts WHERE user_id=? AND REPLACE(REPLACE(REPLACE(REPLACE(phone,' ',''),'-',''),'(',''),')','')=? AND deleted_at IS NULL LIMIT 1");
-        $stmt->execute([$uid, $phone]);
-        if ($stmt->fetchColumn()) return true;
+    $existingPhones = [];
+    $phoneValues = array_keys($phones);
+    if ($phoneValues) {
+        $marks = implode(',', array_fill(0, count($phoneValues), '?'));
+        $stmt = $pdo->prepare("SELECT normalized_phone FROM contact_phones WHERE user_id=? AND normalized_phone IN ($marks)");
+        $stmt->execute(array_merge([$uid], $phoneValues));
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $value) $existingPhones[(string) $value] = true;
+
+        $legacyExpr = "REPLACE(REPLACE(REPLACE(REPLACE(phone,' ',''),'-',''),'(',''),')','')";
+        $stmt = $pdo->prepare("SELECT $legacyExpr AS normalized_phone FROM contacts WHERE user_id=? AND deleted_at IS NULL AND phone IS NOT NULL AND $legacyExpr IN ($marks)");
+        $stmt->execute(array_merge([$uid], $phoneValues));
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $value) $existingPhones[(string) $value] = true;
     }
-    foreach ($emails as $email) {
-        $stmt = $pdo->prepare("SELECT 1 FROM contact_emails WHERE user_id=? AND normalized_email=? LIMIT 1");
-        $stmt->execute([$uid, $email]);
-        if ($stmt->fetchColumn()) return true;
-        $stmt = $pdo->prepare("SELECT 1 FROM contacts WHERE user_id=? AND LOWER(email)=? AND deleted_at IS NULL LIMIT 1");
-        $stmt->execute([$uid, $email]);
-        if ($stmt->fetchColumn()) return true;
+
+    $existingEmails = [];
+    $emailValues = array_keys($emails);
+    if ($emailValues) {
+        $marks = implode(',', array_fill(0, count($emailValues), '?'));
+        $stmt = $pdo->prepare("SELECT normalized_email FROM contact_emails WHERE user_id=? AND normalized_email IN ($marks)");
+        $stmt->execute(array_merge([$uid], $emailValues));
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $value) $existingEmails[(string) $value] = true;
+
+        $stmt = $pdo->prepare("SELECT LOWER(email) AS normalized_email FROM contacts WHERE user_id=? AND deleted_at IS NULL AND email IS NOT NULL AND LOWER(email) IN ($marks)");
+        $stmt->execute(array_merge([$uid], $emailValues));
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $value) $existingEmails[(string) $value] = true;
     }
-    return false;
+
+    foreach ($records as &$record) {
+        $duplicate = false;
+        foreach (($record['phones'] ?? []) as $phone) {
+            $value = ci_normalize_phone((string) ($phone['value'] ?? ''));
+            if ($value !== '' && isset($existingPhones[$value])) { $duplicate = true; break; }
+        }
+        if (!$duplicate) {
+            foreach (($record['emails'] ?? []) as $email) {
+                $value = strtolower(trim((string) ($email['value'] ?? '')));
+                if ($value !== '' && isset($existingEmails[$value])) { $duplicate = true; break; }
+            }
+        }
+        $record['duplicate'] = $duplicate;
+    }
+    unset($record);
 }
 
 $errors = [];
@@ -335,8 +362,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             if (!$records) throw new RuntimeException('هیچ مخاطبی در فایل پیدا نشد.');
                             if (count($records) > 1000) throw new RuntimeException('در هر نوبت حداکثر ۱۰۰۰ مخاطب وارد کنید.');
 
+                            ci_mark_duplicates($pdo, $uid, $records);
                             foreach ($records as $i => &$record) {
-                                $record['duplicate'] = ci_contact_exists($pdo, $uid, $record);
                                 $record['source_index'] = $i;
                             }
                             unset($record);
