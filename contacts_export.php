@@ -89,6 +89,11 @@ function ce_csv_safe_cell($value): string
 {
     $value = (string)($value ?? '');
 
+    // A UTF-8 BOM before a formula must not bypass spreadsheet protection.
+    if (strncmp($value, "\xEF\xBB\xBF", 3) === 0) {
+        $value = substr($value, 3);
+    }
+
     if (
         $value !== '' &&
         (
