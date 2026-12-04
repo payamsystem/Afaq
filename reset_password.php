@@ -49,21 +49,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !verifyCsrf()) {
         $hash = password_hash($password, PASSWORD_DEFAULT);
 
         try {
-            // Re-check and lock the token in the same transaction that consumes it.
-            // This prevents two concurrent requests from reusing one reset token.
+            // Use the same lock order as self-service/admin password changes:
+            // user row first, then reset-token rows. This avoids a user/token lock cycle.
+            // ترتیب قفل‌گذاری با تغییر رمز کاربر و مدیر یکسان است: ابتدا کاربر، سپس توکن.
             $pdo->beginTransaction();
 
-            $lock = $pdo->prepare(
-                "SELECT user_id
-                 FROM password_resets
-                 WHERE token = ? AND expires_at > NOW()
-                 LIMIT 1
-                 FOR UPDATE"
-            );
-            $lock->execute([$token]);
-            $lockedUserId = $lock->fetchColumn();
+            $userLock = $pdo->prepare("SELECT id FROM users WHERE id = ? LIMIT 1 FOR UPDATE");
+            $userLock->execute([$user_id]);
+            $lockedUserId = $userLock->fetchColumn();
 
-            if ($lockedUserId === false) {
+            $lockedTokenUserId = false;
+            if ($lockedUserId !== false) {
+                // Re-check and lock the exact token inside the transaction.
+                $tokenLock = $pdo->prepare(
+                    "SELECT user_id
+                     FROM password_resets
+                     WHERE token = ? AND user_id = ? AND expires_at > NOW()
+                     LIMIT 1
+                     FOR UPDATE"
+                );
+                $tokenLock->execute([$token, $user_id]);
+                $lockedTokenUserId = $tokenLock->fetchColumn();
+            }
+
+            if ($lockedUserId === false || $lockedTokenUserId === false) {
                 $pdo->rollBack();
                 $valid = false;
                 $error = 'لینک بازیابی نامعتبر یا منقضی شده است. دوباره درخواست بازیابی بدهید.';
