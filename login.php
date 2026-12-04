@@ -592,6 +592,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
             .auth-form-header h1 { font-size: 1.35rem; }
         }
     </style>
+    <link rel="stylesheet" href="auth-modern.css?v=1">
 </head>
 <body>
 
