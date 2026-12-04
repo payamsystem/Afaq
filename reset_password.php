@@ -216,6 +216,38 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
             font-size: 1.15rem; transition: all .2s;
         }
         .auth-theme-toggle:hover { background: rgba(255,255,255,.2); transform: scale(1.05); }
+        
+        /* Keep authentication forms visually centered across all auth pages. */
+        .auth-form-header {
+            text-align: center;
+        }
+
+        .auth-field > label {
+            display: block;
+            width: 100%;
+            text-align: center;
+        }
+
+        .auth-alert {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .auth-alert > div {
+            text-align: center;
+        }
+
+        .auth-footer-text {
+            width: 100%;
+            text-align: center;
+        }
+
+        .auth-divider {
+            justify-content: center;
+            text-align: center;
+        }
+
         @media (max-width: 900px) {
             .auth-container { grid-template-columns: 1fr; max-width: 480px; }
             .auth-brand { padding: 2rem; }
