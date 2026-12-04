@@ -394,6 +394,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
         }
 
         .auth-input-wrap input {
+            text-align: center;
             width: 100%;
             padding: 0.85rem 2.85rem 0.85rem 1rem;
             background: var(--auth-input-bg);
@@ -462,18 +463,10 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
 
         .auth-row {
             display: flex;
-            justify-content: center;
+            justify-content: space-between;
             align-items: center;
-            flex-wrap: wrap;
-            column-gap: 1.25rem;
-            row-gap: 0.65rem;
             margin-bottom: 1.5rem;
             font-size: 0.85rem;
-            text-align: center;
-        }
-
-        .auth-remember {
-            justify-content: center;
         }
 
         .auth-row a {
@@ -574,38 +567,6 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
         }
 
         /* Responsive */
-        
-        /* Keep authentication forms visually centered across all auth pages. */
-        .auth-form-header {
-            text-align: center;
-        }
-
-        .auth-field > label {
-            display: block;
-            width: 100%;
-            text-align: center;
-        }
-
-        .auth-alert {
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-        }
-
-        .auth-alert > div {
-            text-align: center;
-        }
-
-        .auth-footer-text {
-            width: 100%;
-            text-align: center;
-        }
-
-        .auth-divider {
-            justify-content: center;
-            text-align: center;
-        }
-
         @media (max-width: 900px) {
             .auth-container {
                 grid-template-columns: 1fr;
