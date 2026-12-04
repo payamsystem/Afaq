@@ -4,5 +4,8 @@
   "name": "Notes",
   "version": "1.0.0",
   "type": "module",
-  "dependencies": []
+  "dependencies": [],
+  "capabilities": [
+    "timeline.provider"
+  ]
 }
