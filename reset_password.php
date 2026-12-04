@@ -1,6 +1,12 @@
 <?php
 require_once 'config.php';
 
+// Recovery tokens are sensitive URL credentials: never expose them via referrers or caches.
+header('Referrer-Policy: no-referrer');
+header('Cache-Control: no-store, private, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+
 if (isLoggedIn()) {
     redirect('index.php');
 }
@@ -10,7 +16,7 @@ $success = '';
 $valid = false;
 $token = trim((string) ($_GET['token'] ?? $_POST['token'] ?? ''));
 
-if ($token !== '') {
+if ($token !== '' && preg_match('/\\A[a-f0-9]{64}\\z/i', $token) === 1) {
     $stmt = $pdo->prepare(
         "SELECT pr.user_id, u.username
          FROM password_resets pr
@@ -28,7 +34,10 @@ if ($token !== '') {
     }
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $valid) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !verifyCsrf()) {
+    http_response_code(403);
+    $error = 'درخواست نامعتبر است. صفحه را تازه‌سازی کنید.';
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && $valid) {
     $password = (string) ($_POST['password'] ?? '');
     $confirm  = (string) ($_POST['confirm_password'] ?? '');
 
@@ -269,6 +278,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
                 </a>
             <?php else: ?>
                 <form method="POST">
+                    <?= csrfField() ?>
                     <input type="hidden" name="token" value="<?= e($token) ?>">
 
                     <div class="auth-field">
