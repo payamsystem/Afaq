@@ -1,11 +1,17 @@
 <?php
 require_once 'config.php';
 
+// Activation tokens are bearer credentials; do not leak them via referrers or caches.
+header('Referrer-Policy: no-referrer');
+header('Cache-Control: no-store, private, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+
 $message = '';
 $error = '';
-$token = trim($_GET['token'] ?? '');
+$token = trim((string) ($_GET['token'] ?? ''));
 
-if (!$token) {
+if ($token === '' || preg_match('/\\A[a-f0-9]{64}\\z/i', $token) !== 1) {
     $error = 'لینک نامعتبر است.';
 } else {
     $stmt = $pdo->prepare("SELECT id, username, is_active, activation_expires FROM users WHERE activation_token = ?");
