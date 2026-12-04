@@ -27,9 +27,17 @@ function ct_lines(string $s): array {
     return array_values(array_unique($out));
 }
 function ct_valid_url(string $url): bool {
-    if ($url === '') return false;
-    $p = parse_url($url);
-    return is_array($p) && isset($p['scheme']) && in_array(strtolower($p['scheme']), ['http','https'], true);
+    $url = trim($url);
+    if ($url === '' || preg_match('/[\\x00-\\x20\\x7f]/', $url)) return false;
+    if (filter_var($url, FILTER_VALIDATE_URL) === false) return false;
+
+    $parts = parse_url($url);
+    return is_array($parts)
+        && !empty($parts['host'])
+        && isset($parts['scheme'])
+        && !isset($parts['user'])
+        && !isset($parts['pass'])
+        && in_array(strtolower((string) $parts['scheme']), ['http', 'https'], true);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
