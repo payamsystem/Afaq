@@ -176,6 +176,38 @@ function ci_csv_value(array $row, array $aliases): string
     return '';
 }
 
+function ci_count_csv_records(string $content, int $limit): int
+{
+    $first = strtok($content, "\r\n") ?: '';
+    $delimiter = substr_count($first, ';') > substr_count($first, ',') ? ';' : ',';
+    $stream = fopen('php://temp', 'r+');
+    if ($stream === false) return $limit + 1;
+    fwrite($stream, $content);
+    rewind($stream);
+    if (fgetcsv($stream, 0, $delimiter, '"', '\\') === false) {
+        fclose($stream);
+        return 0;
+    }
+    $count = 0;
+    while (($values = fgetcsv($stream, 0, $delimiter, '"', '\\')) !== false) {
+        if (count(array_filter($values, static fn($value) => trim((string) $value) !== '')) === 0) continue;
+        if (++$count > $limit) break;
+    }
+    fclose($stream);
+    return $count;
+}
+
+function ci_count_vcards(string $content, int $limit): int
+{
+    $count = 0;
+    $offset = 0;
+    while (preg_match('/^BEGIN:VCARD\s*$/mi', $content, $match, PREG_OFFSET_CAPTURE, $offset) === 1) {
+        if (++$count > $limit) break;
+        $offset = $match[0][1] + strlen($match[0][0]);
+    }
+    return $count;
+}
+
 function ci_parse_csv(string $content): array
 {
     $first = strtok($content, "\r\n") ?: '';
@@ -289,13 +321,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } elseif (!in_array($ext, ['vcf','vcard','csv'], true)) {
                     $errors[] = 'فقط فایل‌های VCF و CSV پذیرفته می‌شوند.';
                 } else {
-                    // Reject oversized contact lists before building large PHP arrays or querying duplicates.
-                    $recordMarkers = $ext === 'csv'
-                        ? preg_match_all('/\\r\\n|\\r|\\n/', $content)
-                        : preg_match_all('/^BEGIN:VCARD\\s*$/mi', $content);
-                    $maxMarkers = $ext === 'csv' ? 1001 : 1000;
+                    // Count logical records without building the parsed contact array.
+                    // fgetcsv correctly handles quoted CSV fields containing embedded newlines.
+                    $recordCount = $ext === 'csv'
+                        ? ci_count_csv_records($content, 1000)
+                        : ci_count_vcards($content, 1000);
 
-                    if ($recordMarkers === false || $recordMarkers > $maxMarkers) {
+                    if ($recordCount > 1000) {
                         $errors[] = 'در هر نوبت حداکثر ۱۰۰۰ مخاطب وارد کنید.';
                     } else {
                         try {
