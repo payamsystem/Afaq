@@ -77,6 +77,7 @@ final class RememberMe
                  FROM user_sessions s
                  INNER JOIN users u ON u.id = s.user_id
                  WHERE s.session_token_hash = ?
+                   AND s.session_name = 'remember_me'
                    AND s.revoked_at IS NULL
                    AND s.expires_at > UTC_TIMESTAMP()
                  LIMIT 1"
@@ -84,7 +85,17 @@ final class RememberMe
             $stmt->execute([$tokenHash]);
             $record = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            if (!$record || (int) ($record['is_active'] ?? 0) !== 1) {
+            if (!$record) {
+                self::clearCookie();
+                return false;
+            }
+
+            if ((int) ($record['is_active'] ?? 0) !== 1) {
+                $revoke = $pdo->prepare(
+                    "UPDATE user_sessions SET revoked_at = UTC_TIMESTAMP()
+                     WHERE id = ? AND session_name = 'remember_me' AND revoked_at IS NULL"
+                );
+                $revoke->execute([(int) $record['session_id']]);
                 self::clearCookie();
                 return false;
             }
@@ -97,6 +108,7 @@ final class RememberMe
                      expires_at = DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 DAY)
                  WHERE id = ?
                    AND session_token_hash = ?
+                   AND session_name = 'remember_me'
                    AND revoked_at IS NULL
                    AND expires_at > UTC_TIMESTAMP()"
             );
@@ -116,7 +128,8 @@ final class RememberMe
             if (!session_regenerate_id(true)) {
                 $revoke = $pdo->prepare(
                     "UPDATE user_sessions SET revoked_at = UTC_TIMESTAMP()
-                     WHERE id = ? AND session_token_hash = ? AND revoked_at IS NULL"
+                     WHERE id = ? AND session_token_hash = ?
+                       AND session_name = 'remember_me' AND revoked_at IS NULL"
                 );
                 $revoke->execute([
                     (int) $record['session_id'],
@@ -152,7 +165,8 @@ final class RememberMe
                 $stmt = $pdo->prepare(
                     "UPDATE user_sessions
                      SET revoked_at = UTC_TIMESTAMP()
-                     WHERE session_token_hash = ? AND revoked_at IS NULL"
+                     WHERE session_token_hash = ?
+                       AND session_name = 'remember_me' AND revoked_at IS NULL"
                 );
                 $stmt->execute([hash('sha256', $token)]);
             } catch (Throwable $exception) {
@@ -180,7 +194,14 @@ final class RememberMe
 
         $currentToken = $_COOKIE[self::COOKIE_NAME] ?? '';
         if (is_string($currentToken) && preg_match('/\A[a-f0-9]{64}\z/i', $currentToken)) {
-            self::clearCookie();
+            $lookup = $pdo->prepare(
+                "SELECT user_id FROM user_sessions
+                 WHERE session_token_hash = ? LIMIT 1"
+            );
+            $lookup->execute([hash('sha256', $currentToken)]);
+            if ((int) $lookup->fetchColumn() === $userId) {
+                self::clearCookie();
+            }
         }
     }
 
