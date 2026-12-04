@@ -32,7 +32,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     && is_array($siteUrlParts)
                     && strtolower((string) ($siteUrlParts['scheme'] ?? '')) === 'https'
                     && !empty($siteUrlParts['host'])
-                    && !isset($siteUrlParts['user'], $siteUrlParts['pass'], $siteUrlParts['query'], $siteUrlParts['fragment'])
+                    && !isset($siteUrlParts['user'])
+                    && !isset($siteUrlParts['pass'])
+                    && !isset($siteUrlParts['query'])
+                    && !isset($siteUrlParts['fragment'])
                     && !preg_match('/[\\r\\n\\x00-\\x20]/', $siteUrl);
 
                 if (!$validSiteUrl) {
