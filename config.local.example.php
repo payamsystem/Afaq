@@ -1,14 +1,23 @@
 <?php
 /**
- * Copy this file to config.local.php and enter the NEW database credentials.
- * Keep config.local.php out of version control and release archives.
+ * Local deployment configuration example.
+ *
+ * Copy this file to config.local.php on the server, or place the file
+ * outside the web root and set APP_CONFIG_FILE to its absolute path.
+ * Never commit real credentials.
  */
 
 define('DB_HOST', 'localhost');
-define('DB_NAME', 'YOUR_DATABASE_NAME');
-define('DB_USER', 'YOUR_DATABASE_USER');
-define('DB_PASS', 'REPLACE_WITH_NEW_DATABASE_PASSWORD');
+define('DB_NAME', 'your_database_name');
+define('DB_USER', 'your_database_user');
+define('DB_PASS', 'replace_with_a_unique_database_password');
 define('DB_CHARSET', 'utf8mb4');
 
-// Optional: set the canonical HTTPS URL when email links need an explicit base URL.
-// define('SITE_URL', 'https://your-domain.example');
+define('APP_ENV', 'production');
+define('APP_DEBUG', false);
+
+// Canonical public HTTPS URL, required for registration/password recovery.
+// Example: https://example.com
+if (!defined('SITE_URL')) {
+    define('SITE_URL', 'https://example.com');
+}
