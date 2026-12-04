@@ -112,6 +112,7 @@ final class RateLimiter
             WHERE attempts.username_or_email = ?
               AND attempts.ip_address = ?
               AND attempts.is_successful = 0
+              AND attempts.failure_reason = 'invalid_credentials'
               AND attempts.attempted_at >= DATE_SUB(NOW(), INTERVAL {$decaySeconds} SECOND)
               AND attempts.attempted_at > COALESCE(
                   (
@@ -146,6 +147,7 @@ final class RateLimiter
             FROM login_attempts AS attempts
             WHERE attempts.{$column} = ?
               AND attempts.is_successful = 0
+              AND attempts.failure_reason = 'invalid_credentials'
               AND attempts.attempted_at >= DATE_SUB(NOW(), INTERVAL {$decaySeconds} SECOND)
               AND attempts.attempted_at > COALESCE(
                   (
