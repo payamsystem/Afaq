@@ -176,6 +176,38 @@ function ci_csv_value(array $row, array $aliases): string
     return '';
 }
 
+function ci_count_csv_records(string $content, int $limit): int
+{
+    $first = strtok($content, "\r\n") ?: '';
+    $delimiter = substr_count($first, ';') > substr_count($first, ',') ? ';' : ',';
+    $stream = fopen('php://temp', 'r+');
+    if ($stream === false) return $limit + 1;
+    fwrite($stream, $content);
+    rewind($stream);
+    if (fgetcsv($stream, 0, $delimiter, '"', '\\') === false) {
+        fclose($stream);
+        return 0;
+    }
+    $count = 0;
+    while (($values = fgetcsv($stream, 0, $delimiter, '"', '\\')) !== false) {
+        if (count(array_filter($values, static fn($value) => trim((string) $value) !== '')) === 0) continue;
+        if (++$count > $limit) break;
+    }
+    fclose($stream);
+    return $count;
+}
+
+function ci_count_vcards(string $content, int $limit): int
+{
+    $count = 0;
+    $offset = 0;
+    while (preg_match('/^BEGIN:VCARD\s*$/mi', $content, $match, PREG_OFFSET_CAPTURE, $offset) === 1) {
+        if (++$count > $limit) break;
+        $offset = $match[0][1] + strlen($match[0][0]);
+    }
+    return $count;
+}
+
 function ci_parse_csv(string $content): array
 {
     $first = strtok($content, "\r\n") ?: '';
@@ -257,6 +289,65 @@ function ci_contact_exists(PDO $pdo, int $uid, array $record): bool
     return false;
 }
 
+function ci_mark_duplicates(PDO $pdo, int $uid, array &$records): void
+{
+    $phones = [];
+    $emails = [];
+    foreach ($records as $record) {
+        foreach (($record['phones'] ?? []) as $phone) {
+            $value = ci_normalize_phone((string) ($phone['value'] ?? ''));
+            if ($value !== '') $phones[$value] = true;
+        }
+        foreach (($record['emails'] ?? []) as $email) {
+            $value = strtolower(trim((string) ($email['value'] ?? '')));
+            if ($value !== '') $emails[$value] = true;
+        }
+    }
+
+    $existingPhones = [];
+    $phoneValues = array_keys($phones);
+    if ($phoneValues) {
+        $marks = implode(',', array_fill(0, count($phoneValues), '?'));
+        $stmt = $pdo->prepare("SELECT normalized_phone FROM contact_phones WHERE user_id=? AND normalized_phone IN ($marks)");
+        $stmt->execute(array_merge([$uid], $phoneValues));
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $value) $existingPhones[(string) $value] = true;
+
+        $legacyExpr = "REPLACE(REPLACE(REPLACE(REPLACE(phone,' ',''),'-',''),'(',''),')','')";
+        $stmt = $pdo->prepare("SELECT $legacyExpr AS normalized_phone FROM contacts WHERE user_id=? AND deleted_at IS NULL AND phone IS NOT NULL AND $legacyExpr IN ($marks)");
+        $stmt->execute(array_merge([$uid], $phoneValues));
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $value) $existingPhones[(string) $value] = true;
+    }
+
+    $existingEmails = [];
+    $emailValues = array_keys($emails);
+    if ($emailValues) {
+        $marks = implode(',', array_fill(0, count($emailValues), '?'));
+        $stmt = $pdo->prepare("SELECT normalized_email FROM contact_emails WHERE user_id=? AND normalized_email IN ($marks)");
+        $stmt->execute(array_merge([$uid], $emailValues));
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $value) $existingEmails[(string) $value] = true;
+
+        $stmt = $pdo->prepare("SELECT LOWER(email) AS normalized_email FROM contacts WHERE user_id=? AND deleted_at IS NULL AND email IS NOT NULL AND LOWER(email) IN ($marks)");
+        $stmt->execute(array_merge([$uid], $emailValues));
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $value) $existingEmails[(string) $value] = true;
+    }
+
+    foreach ($records as &$record) {
+        $duplicate = false;
+        foreach (($record['phones'] ?? []) as $phone) {
+            $value = ci_normalize_phone((string) ($phone['value'] ?? ''));
+            if ($value !== '' && isset($existingPhones[$value])) { $duplicate = true; break; }
+        }
+        if (!$duplicate) {
+            foreach (($record['emails'] ?? []) as $email) {
+                $value = strtolower(trim((string) ($email['value'] ?? '')));
+                if ($value !== '' && isset($existingEmails[$value])) { $duplicate = true; break; }
+            }
+        }
+        $record['duplicate'] = $duplicate;
+    }
+    unset($record);
+}
+
 $errors = [];
 $notice = '';
 $preview = $_SESSION['contacts_import_preview'] ?? null;
@@ -277,29 +368,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ((int)$_FILES['contacts_file']['size'] > 8 * 1024 * 1024) {
             $errors[] = 'حجم فایل نباید بیشتر از ۸ مگابایت باشد.';
         } else {
-            $tmp = $_FILES['contacts_file']['tmp_name'];
+            $tmp = (string) $_FILES['contacts_file']['tmp_name'];
             $ext = strtolower(pathinfo((string)$_FILES['contacts_file']['name'], PATHINFO_EXTENSION));
-            $content = file_get_contents($tmp);
-            if ($content === false) {
-                $errors[] = 'خواندن فایل ممکن نیست.';
-            } elseif (!in_array($ext, ['vcf','vcard','csv'], true)) {
-                $errors[] = 'فقط فایل‌های VCF و CSV پذیرفته می‌شوند.';
+
+            if (!is_uploaded_file($tmp)) {
+                $errors[] = 'فایل بارگذاری‌شده معتبر نیست.';
             } else {
-                try {
-                    $records = $ext === 'csv' ? ci_parse_csv($content) : ci_parse_vcards($content);
-                    if (!$records) throw new RuntimeException('هیچ مخاطبی در فایل پیدا نشد.');
-                    if (count($records) > 100000) throw new RuntimeException('در هر نوبت حداکثر ۱۰۰۰ مخاطب وارد کنید.');
-                    foreach ($records as $i => &$record) {
-                        $record['duplicate'] = ci_contact_exists($pdo, $uid, $record);
-                        $record['source_index'] = $i;
+                $content = file_get_contents($tmp);
+                if ($content === false) {
+                    $errors[] = 'خواندن فایل ممکن نیست.';
+                } elseif (!in_array($ext, ['vcf','vcard','csv'], true)) {
+                    $errors[] = 'فقط فایل‌های VCF و CSV پذیرفته می‌شوند.';
+                } else {
+                    // Count logical records without building the parsed contact array.
+                    // fgetcsv correctly handles quoted CSV fields containing embedded newlines.
+                    $recordCount = $ext === 'csv'
+                        ? ci_count_csv_records($content, 1000)
+                        : ci_count_vcards($content, 1000);
+
+                    if ($recordCount > 1000) {
+                        $errors[] = 'در هر نوبت حداکثر ۱۰۰۰ مخاطب وارد کنید.';
+                    } else {
+                        try {
+                            $records = $ext === 'csv' ? ci_parse_csv($content) : ci_parse_vcards($content);
+                            if (!$records) throw new RuntimeException('هیچ مخاطبی در فایل پیدا نشد.');
+                            if (count($records) > 1000) throw new RuntimeException('در هر نوبت حداکثر ۱۰۰۰ مخاطب وارد کنید.');
+
+                            ci_mark_duplicates($pdo, $uid, $records);
+                            foreach ($records as $i => &$record) {
+                                $record['source_index'] = $i;
+                            }
+                            unset($record);
+
+                            $_SESSION['contacts_import_preview'] = $records;
+                            $_SESSION['contacts_import_token'] = bin2hex(random_bytes(24));
+                            $preview = $records;
+                            $previewToken = $_SESSION['contacts_import_token'];
+                        } catch (Throwable $e) {
+                            $errors[] = $e->getMessage();
+                        }
                     }
-                    unset($record);
-                    $_SESSION['contacts_import_preview'] = $records;
-                    $_SESSION['contacts_import_token'] = bin2hex(random_bytes(24));
-                    $preview = $records;
-                    $previewToken = $_SESSION['contacts_import_token'];
-                } catch (Throwable $e) {
-                    $errors[] = $e->getMessage();
                 }
             }
         }
