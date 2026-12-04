@@ -10,40 +10,97 @@ $error = '';
 $success = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = trim($_POST['email'] ?? '');
-
-    if (!$email || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $error = 'ایمیل معتبر وارد کنید.';
+    if (!verifyCsrf()) {
+        http_response_code(403);
+        $error = 'درخواست نامعتبر است. صفحه را تازه‌سازی کنید.';
     } else {
-        $stmt = $pdo->prepare("SELECT id, username, email FROM users WHERE email = ? AND is_active = 1");
-        $stmt->execute([$email]);
-        $user = $stmt->fetch();
+        $email = trim($_POST['email'] ?? '');
 
-        $success = 'اگر این ایمیل در سیستم ثبت شده باشد، لینک بازیابی برای شما ارسال خواهد شد.';
+        if (!$email || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $error = 'ایمیل معتبر وارد کنید.';
+        } else {
+            $success = 'اگر این ایمیل در سیستم ثبت شده باشد، لینک بازیابی برای شما ارسال خواهد شد.';
 
-        if ($user) {
-            $pdo->prepare("DELETE FROM password_resets WHERE user_id = ?")->execute([$user['id']]);
-            $token = bin2hex(random_bytes(32));
-            $expires = date('Y-m-d H:i:s', time() + 3600);
-            $pdo->prepare("INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, ?)")
-                ->execute([$user['id'], $token, $expires]);
+            // Rate-limit recovery requests by both normalized email and source IP.
+            // Every accepted request is recorded, including requests for unknown email addresses.
+            $requestIp = filter_var($_SERVER['REMOTE_ADDR'] ?? '', FILTER_VALIDATE_IP)
+                ? (string) $_SERVER['REMOTE_ADDR']
+                : null;
+            $rateIdentity = substr(strtolower($email), 0, 190);
+            $maxRequests = 5;
 
-            $resetLink = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http')
-                . '://' . $_SERVER['HTTP_HOST']
-                . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\')
-                . '/reset_password.php?token=' . $token;
+            $emailCountStmt = $pdo->prepare(
+                "SELECT COUNT(*) FROM login_attempts
+                 WHERE username_or_email = ?
+                   AND failure_reason = 'password_reset'
+                   AND attempted_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)"
+            );
+            $emailCountStmt->execute([$rateIdentity]);
+            $emailRequestCount = (int) $emailCountStmt->fetchColumn();
 
-            $body = '
-                <div style="font-family:Tahoma,Arial,sans-serif;direction:rtl;text-align:right">
-                    <h3>بازیابی رمز عبور</h3>
-                    <p>سلام ' . htmlspecialchars($user['username']) . '،</p>
-                    <p>برای تنظیم رمز عبور جدید روی دکمه زیر کلیک کنید:</p>
-                    <p><a href="' . $resetLink . '" style="background:#0d6efd;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">تنظیم رمز جدید</a></p>
-                    <p style="color:#666;font-size:13px">این لینک فقط ۱ ساعت معتبر است.</p>
-                    <p style="color:#666;font-size:13px">اگر شما این درخواست را نداده‌اید، این ایمیل را نادیده بگیرید.</p>
-                </div>
-            ';
-            @sendMail($user['email'], 'بازیابی رمز عبور - ' . siteName(), $body);
+            $ipRequestCount = 0;
+            if ($requestIp !== null) {
+                $ipCountStmt = $pdo->prepare(
+                    "SELECT COUNT(*) FROM login_attempts
+                     WHERE ip_address = ?
+                       AND failure_reason = 'password_reset'
+                       AND attempted_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)"
+                );
+                $ipCountStmt->execute([$requestIp]);
+                $ipRequestCount = (int) $ipCountStmt->fetchColumn();
+            }
+
+            if ($emailRequestCount < $maxRequests && $ipRequestCount < $maxRequests) {
+                $userAgent = substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 500);
+                $pdo->prepare(
+                    "INSERT INTO login_attempts
+                     (username_or_email, ip_address, is_successful, failure_reason, user_agent, attempted_at)
+                     VALUES (?, ?, 0, 'password_reset', ?, NOW())"
+                )->execute([$rateIdentity, $requestIp, $userAgent]);
+
+                $stmt = $pdo->prepare("SELECT id, username, email FROM users WHERE email = ? AND is_active = 1");
+                $stmt->execute([$email]);
+                $user = $stmt->fetch();
+
+                if ($user) {
+                    $siteUrl = trim((string) SITE_URL);
+                    $siteUrlParts = $siteUrl !== '' ? parse_url($siteUrl) : false;
+                    $validSiteUrl = filter_var($siteUrl, FILTER_VALIDATE_URL)
+                        && is_array($siteUrlParts)
+                        && strtolower((string) ($siteUrlParts['scheme'] ?? '')) === 'https'
+                        && !empty($siteUrlParts['host'])
+                        && !isset($siteUrlParts['user'])
+                        && !isset($siteUrlParts['pass'])
+                        && !isset($siteUrlParts['query'])
+                        && !isset($siteUrlParts['fragment'])
+                        && !preg_match('/[\\r\\n\\x00-\\x20]/', $siteUrl);
+
+                    if (!$validSiteUrl) {
+                        // Never construct recovery links from request headers.
+                        error_log('Password reset link not sent: canonical HTTPS SITE_URL is not configured.');
+                    } else {
+                        $pdo->prepare("DELETE FROM password_resets WHERE user_id = ?")->execute([$user['id']]);
+                        $token = bin2hex(random_bytes(32));
+                        $expires = date('Y-m-d H:i:s', time() + 3600);
+                        $pdo->prepare("INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, ?)")
+                            ->execute([$user['id'], $token, $expires]);
+
+                        $resetLink = rtrim($siteUrl, '/') . '/reset_password.php?token=' . rawurlencode($token);
+
+                        $body = '
+                            <div style="font-family:Tahoma,Arial,sans-serif;direction:rtl;text-align:right">
+                                <h3>بازیابی رمز عبور</h3>
+                                <p>سلام ' . htmlspecialchars($user['username'], ENT_QUOTES, 'UTF-8') . '،</p>
+                                <p>برای تنظیم رمز عبور جدید روی دکمه زیر کلیک کنید:</p>
+                                <p><a href="' . htmlspecialchars($resetLink, ENT_QUOTES, 'UTF-8') . '" style="background:#0d6efd;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">تنظیم رمز جدید</a></p>
+                                <p style="color:#666;font-size:13px">این لینک فقط ۱ ساعت معتبر است.</p>
+                                <p style="color:#666;font-size:13px">اگر شما این درخواست را نداده‌اید، این ایمیل را نادیده بگیرید.</p>
+                            </div>
+                        ';
+                        @sendMail($user['email'], 'بازیابی رمز عبور - ' . siteName(), $body);
+                    }
+                }
+            }
         }
     }
 }
@@ -214,6 +271,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
                 </a>
             <?php else: ?>
                 <form method="POST">
+                    <?= csrfField() ?>
                     <div class="auth-field">
                         <label for="email">ایمیل</label>
                         <div class="auth-input-wrap">
