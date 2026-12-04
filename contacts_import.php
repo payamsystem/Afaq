@@ -277,29 +277,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ((int)$_FILES['contacts_file']['size'] > 8 * 1024 * 1024) {
             $errors[] = 'حجم فایل نباید بیشتر از ۸ مگابایت باشد.';
         } else {
-            $tmp = $_FILES['contacts_file']['tmp_name'];
+            $tmp = (string) $_FILES['contacts_file']['tmp_name'];
             $ext = strtolower(pathinfo((string)$_FILES['contacts_file']['name'], PATHINFO_EXTENSION));
-            $content = file_get_contents($tmp);
-            if ($content === false) {
-                $errors[] = 'خواندن فایل ممکن نیست.';
-            } elseif (!in_array($ext, ['vcf','vcard','csv'], true)) {
-                $errors[] = 'فقط فایل‌های VCF و CSV پذیرفته می‌شوند.';
+
+            if (!is_uploaded_file($tmp)) {
+                $errors[] = 'فایل بارگذاری‌شده معتبر نیست.';
             } else {
-                try {
-                    $records = $ext === 'csv' ? ci_parse_csv($content) : ci_parse_vcards($content);
-                    if (!$records) throw new RuntimeException('هیچ مخاطبی در فایل پیدا نشد.');
-                    if (count($records) > 100000) throw new RuntimeException('در هر نوبت حداکثر ۱۰۰۰ مخاطب وارد کنید.');
-                    foreach ($records as $i => &$record) {
-                        $record['duplicate'] = ci_contact_exists($pdo, $uid, $record);
-                        $record['source_index'] = $i;
+                $content = file_get_contents($tmp);
+                if ($content === false) {
+                    $errors[] = 'خواندن فایل ممکن نیست.';
+                } elseif (!in_array($ext, ['vcf','vcard','csv'], true)) {
+                    $errors[] = 'فقط فایل‌های VCF و CSV پذیرفته می‌شوند.';
+                } else {
+                    // Reject oversized contact lists before building large PHP arrays or querying duplicates.
+                    $recordMarkers = $ext === 'csv'
+                        ? preg_match_all('/\\r\\n|\\r|\\n/', $content)
+                        : preg_match_all('/^BEGIN:VCARD\\s*$/mi', $content);
+                    $maxMarkers = $ext === 'csv' ? 1001 : 1000;
+
+                    if ($recordMarkers === false || $recordMarkers > $maxMarkers) {
+                        $errors[] = 'در هر نوبت حداکثر ۱۰۰۰ مخاطب وارد کنید.';
+                    } else {
+                        try {
+                            $records = $ext === 'csv' ? ci_parse_csv($content) : ci_parse_vcards($content);
+                            if (!$records) throw new RuntimeException('هیچ مخاطبی در فایل پیدا نشد.');
+                            if (count($records) > 1000) throw new RuntimeException('در هر نوبت حداکثر ۱۰۰۰ مخاطب وارد کنید.');
+
+                            foreach ($records as $i => &$record) {
+                                $record['duplicate'] = ci_contact_exists($pdo, $uid, $record);
+                                $record['source_index'] = $i;
+                            }
+                            unset($record);
+
+                            $_SESSION['contacts_import_preview'] = $records;
+                            $_SESSION['contacts_import_token'] = bin2hex(random_bytes(24));
+                            $preview = $records;
+                            $previewToken = $_SESSION['contacts_import_token'];
+                        } catch (Throwable $e) {
+                            $errors[] = $e->getMessage();
+                        }
                     }
-                    unset($record);
-                    $_SESSION['contacts_import_preview'] = $records;
-                    $_SESSION['contacts_import_token'] = bin2hex(random_bytes(24));
-                    $preview = $records;
-                    $previewToken = $_SESSION['contacts_import_token'];
-                } catch (Throwable $e) {
-                    $errors[] = $e->getMessage();
                 }
             }
         }
