@@ -19,6 +19,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if (!verifyCsrf()) {
         $error = 'درخواست نامعتبر است. صفحه را تازه‌سازی کنید.';
         $username = '';
+        $rememberMe = false;
     } else {
         $username = $submittedUsername;
         $rememberMe = isset($_POST['remember_me']) && $_POST['remember_me'] === '1';
