@@ -10,5 +10,5 @@ define('DB_USER', 'YOUR_DATABASE_USER');
 define('DB_PASS', 'REPLACE_WITH_NEW_DATABASE_PASSWORD');
 define('DB_CHARSET', 'utf8mb4');
 
-// Optional: set the canonical HTTPS URL when email links need an explicit base URL.
-// define('SITE_URL', 'https://your-domain.example');
+// Required for secure password-reset email links. Use the canonical HTTPS URL.
+define('SITE_URL', 'https://your-domain.example');
