@@ -8,22 +8,29 @@ if (isLoggedIn()) {
 $error = '';
 $success = '';
 $valid = false;
-$token = trim($_GET['token'] ?? $_POST['token'] ?? '');
+$token = trim((string) ($_GET['token'] ?? $_POST['token'] ?? ''));
 
-if ($token) {
-    $stmt = $pdo->prepare("SELECT pr.*, u.username FROM password_resets pr JOIN users u ON u.id = pr.user_id WHERE pr.token = ? AND pr.expires_at > NOW()");
+if ($token !== '') {
+    $stmt = $pdo->prepare(
+        "SELECT pr.user_id, u.username
+         FROM password_resets pr
+         JOIN users u ON u.id = pr.user_id
+         WHERE pr.token = ? AND pr.expires_at > NOW()
+         LIMIT 1"
+    );
     $stmt->execute([$token]);
     $row = $stmt->fetch();
+
     if ($row) {
         $valid = true;
-        $user_id = $row['user_id'];
-        $username = $row['username'];
+        $user_id = (int) $row['user_id'];
+        $username = (string) $row['username'];
     }
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $valid) {
-    $password = $_POST['password'] ?? '';
-    $confirm  = $_POST['confirm_password'] ?? '';
+    $password = (string) ($_POST['password'] ?? '');
+    $confirm  = (string) ($_POST['confirm_password'] ?? '');
 
     if (strlen($password) < 8) {
         $error = 'رمز عبور باید حداقل ۸ کاراکتر باشد.';
@@ -31,10 +38,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $valid) {
         $error = 'رمز و تکرار آن یکسان نیستند.';
     } else {
         $hash = password_hash($password, PASSWORD_DEFAULT);
-        $pdo->prepare("UPDATE users SET password = ? WHERE id = ?")->execute([$hash, $user_id]);
-        $pdo->prepare("DELETE FROM password_resets WHERE user_id = ?")->execute([$user_id]);
-        $success = 'رمز عبور با موفقیت تغییر کرد. حالا می‌توانید وارد شوید.';
-        $valid = false;
+
+        try {
+            // Re-check and lock the token in the same transaction that consumes it.
+            // This prevents two concurrent requests from reusing one reset token.
+            $pdo->beginTransaction();
+
+            $lock = $pdo->prepare(
+                "SELECT user_id
+                 FROM password_resets
+                 WHERE token = ? AND expires_at > NOW()
+                 LIMIT 1
+                 FOR UPDATE"
+            );
+            $lock->execute([$token]);
+            $lockedUserId = $lock->fetchColumn();
+
+            if ($lockedUserId === false) {
+                $pdo->rollBack();
+                $valid = false;
+                $error = 'لینک بازیابی نامعتبر یا منقضی شده است. دوباره درخواست بازیابی بدهید.';
+            } else {
+                $update = $pdo->prepare("UPDATE users SET password = ? WHERE id = ?");
+                $update->execute([$hash, (int) $lockedUserId]);
+
+                if ($update->rowCount() !== 1) {
+                    throw new RuntimeException('Password reset user update did not affect exactly one row.');
+                }
+
+                // Consume every outstanding reset link for this account.
+                $delete = $pdo->prepare("DELETE FROM password_resets WHERE user_id = ?");
+                $delete->execute([(int) $lockedUserId]);
+
+                $pdo->commit();
+                $success = 'رمز عبور با موفقیت تغییر کرد. حالا می‌توانید وارد شوید.';
+                $valid = false;
+            }
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('Password reset transaction failed: ' . $exception->getMessage());
+            $valid = false;
+            $error = 'در تغییر رمز عبور خطایی رخ داد. لطفاً دوباره لینک بازیابی درخواست کنید.';
+        }
     }
 }
 
