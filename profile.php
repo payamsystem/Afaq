@@ -74,6 +74,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $pdo->prepare("UPDATE users SET password = ? WHERE id = ?")
                         ->execute([$hash, $uid]);
 
+                    // Password changes revoke all persistent login tokens.
+                    RememberMe::revokeAll($uid);
+
                     // Revoke outstanding recovery links in the same transaction.
                     // لینک‌های بازیابی قبلی باید هم‌زمان با تغییر رمز باطل شوند.
                     $pdo->prepare("DELETE FROM password_resets WHERE user_id = ?")
