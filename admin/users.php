@@ -166,8 +166,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         $pdo->prepare($sql)->execute($params);
 
-                        // A password change invalidates every outstanding recovery link for this account.
+                        // A password change invalidates recovery links and remembered sessions.
                         if ($password !== '') {
+                            RememberMe::revokeAll((int) $id);
                             $pdo->prepare("DELETE FROM password_resets WHERE user_id = ?")->execute([$id]);
                         }
 
