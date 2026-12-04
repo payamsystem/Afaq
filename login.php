@@ -10,7 +10,8 @@ if (isLoggedIn()) {
 // resubmits credentials. Only the username is kept for the next GET request.
 $error = (string) ($_SESSION['login_error'] ?? '');
 $username = (string) ($_SESSION['login_username'] ?? '');
-unset($_SESSION['login_error'], $_SESSION['login_username']);
+$rememberMe = !empty($_SESSION['login_remember']);
+unset($_SESSION['login_error'], $_SESSION['login_username'], $_SESSION['login_remember']);
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $submittedUsername = trim((string) ($_POST['username'] ?? ''));
@@ -20,6 +21,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $username = '';
     } else {
         $username = $submittedUsername;
+        $rememberMe = isset($_POST['remember_me']) && $_POST['remember_me'] === '1';
         $password = (string) ($_POST['password'] ?? '');
         $clientIp = $_SERVER['REMOTE_ADDR'] ?? '';
 
@@ -48,7 +50,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                         $_SESSION['lang'] = $user['language'] ?? getSetting('default_language', 'fa');
                         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 
-                        if (isset($_POST['remember_me']) && $_POST['remember_me'] === '1') {
+                        if ($rememberMe) {
                             RememberMe::issue((int) $user['id']);
                         }
 
@@ -66,6 +68,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
     $_SESSION['login_error'] = $error;
     $_SESSION['login_username'] = $username;
+    $_SESSION['login_remember'] = $rememberMe;
     redirect('login.php');
 }
 
@@ -648,7 +651,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
                     <label for="username">نام کاربری</label>
                     <div class="auth-input-wrap">
                         <input type="text" name="username" id="username" value="<?= e($username) ?>" placeholder="نام کاربری خود را وارد کنید"
-                               required autofocus autocomplete="username">
+                               required <?= $username === '' ? 'autofocus' : '' ?> autocomplete="username">
                         <i class="bi bi-person"></i>
                     </div>
                 </div>
@@ -657,7 +660,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
                     <label for="password">رمز عبور</label>
                     <div class="auth-input-wrap">
                         <input type="password" name="password" id="password" placeholder="رمز عبور خود را وارد کنید"
-                               required autocomplete="current-password">
+                               required <?= $username !== '' ? 'autofocus' : '' ?> autocomplete="current-password">
                         <i class="bi bi-lock"></i>
                         <button type="button" class="toggle-pass" id="togglePass" aria-label="نمایش رمز عبور" aria-pressed="false" title="نمایش رمز">
                             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -670,7 +673,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
 
                 <div class="auth-row">
                     <label class="auth-remember" for="remember_me">
-                        <input type="checkbox" name="remember_me" id="remember_me" value="1">
+                        <input type="checkbox" name="remember_me" id="remember_me" value="1" <?= $rememberMe ? 'checked' : '' ?>>
                         <span>مرا به خاطر بسپار</span>
                     </label>
                     <a href="forgot_password.php">رمز را فراموش کردی؟</a>
