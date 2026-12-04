@@ -257,6 +257,38 @@ function ci_parse_csv(string $content): array
     return $records;
 }
 
+function ci_contact_exists(PDO $pdo, int $uid, array $record): bool
+{
+    $phones = [];
+    foreach (($record['phones'] ?? []) as $phone) {
+        $normalized = ci_normalize_phone((string)($phone['value'] ?? ''));
+        if ($normalized !== '') $phones[] = $normalized;
+    }
+    $emails = [];
+    foreach (($record['emails'] ?? []) as $email) {
+        $normalized = strtolower(trim((string)($email['value'] ?? '')));
+        if ($normalized !== '') $emails[] = $normalized;
+    }
+
+    foreach ($phones as $phone) {
+        $stmt = $pdo->prepare("SELECT 1 FROM contact_phones WHERE user_id=? AND normalized_phone=? LIMIT 1");
+        $stmt->execute([$uid, $phone]);
+        if ($stmt->fetchColumn()) return true;
+        $stmt = $pdo->prepare("SELECT 1 FROM contacts WHERE user_id=? AND REPLACE(REPLACE(REPLACE(REPLACE(phone,' ',''),'-',''),'(',''),')','')=? AND deleted_at IS NULL LIMIT 1");
+        $stmt->execute([$uid, $phone]);
+        if ($stmt->fetchColumn()) return true;
+    }
+    foreach ($emails as $email) {
+        $stmt = $pdo->prepare("SELECT 1 FROM contact_emails WHERE user_id=? AND normalized_email=? LIMIT 1");
+        $stmt->execute([$uid, $email]);
+        if ($stmt->fetchColumn()) return true;
+        $stmt = $pdo->prepare("SELECT 1 FROM contacts WHERE user_id=? AND LOWER(email)=? AND deleted_at IS NULL LIMIT 1");
+        $stmt->execute([$uid, $email]);
+        if ($stmt->fetchColumn()) return true;
+    }
+    return false;
+}
+
 function ci_mark_duplicates(PDO $pdo, int $uid, array &$records): void
 {
     $phones = [];
