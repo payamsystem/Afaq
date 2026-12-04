@@ -148,7 +148,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
     <link href="assets/vendor/vazirmatn.css" rel="stylesheet">
 
     
-    <link rel="stylesheet" href="auth-modern.css?v=3">
+    <link rel="stylesheet" href="auth-modern.css?v=4">
 </head>
 <body>
 
@@ -166,7 +166,13 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
 
         <div class="auth-brand">
             <div class="auth-brand-logo">
-                <i class="bi bi-journal-bookmark"></i>
+                <svg class="afaq-mark" viewBox="0 0 64 64" role="img" aria-label="نشان آفاق" xmlns="http://www.w3.org/2000/svg">
+                    <defs><linearGradient id="afaqMarkBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3989e8"/><stop offset="1" stop-color="#174f9d"/></linearGradient></defs>
+                    <circle cx="45" cy="15" r="8" fill="#f6ad4d"/>
+                    <path d="M5 48 22 22l10 14 8-11 19 23H5Z" fill="url(#afaqMarkBlue)"/>
+                    <path d="m22 22 5 7-5-2-4 5 4-10Z" fill="#fff" opacity=".92"/>
+                    <path d="M8 53c13-7 28-7 47-1" fill="none" stroke="#f6ad4d" stroke-width="3.5" stroke-linecap="round"/>
+                  </svg>
                 <span>آفاق<small>مدیریت هوشمند، برنامه‌ریزی بهتر</small></span>
             </div>
             <div class="auth-brand-body">
@@ -338,6 +344,20 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
         });
     });
 })();
+</script>
+
+<script>
+/* Prevent accidental double submission and provide a quiet loading cue. */
+document.querySelectorAll('.auth-form-side form').forEach(function(form) {
+    form.addEventListener('submit', function(event) {
+        if (!form.checkValidity()) return;
+        const submitButton = event.submitter || form.querySelector('button[type="submit"], input[type="submit"]');
+        if (!submitButton || submitButton.disabled) return;
+        submitButton.classList.add('is-loading');
+        submitButton.setAttribute('aria-busy', 'true');
+        submitButton.disabled = true;
+    });
+});
 </script>
 
 <footer class="auth-page-footer">با <span class="heart">♥</span> از همراهی شما سپاسگزاریم <span class="footer-separator">·</span> <strong>آفاق | نسخه ۲.۰</strong></footer>
