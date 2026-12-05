@@ -42,7 +42,8 @@
       Math.max(18, Math.round((width * height) / (spacing * spacing)))
     );
 
-    // Reduce node population to about 70.7%; pair connections fall to roughly half.\n    nodes = Array.from({ length: Math.round(baseCount * 3 * 0.7071) }, () => ({
+    // Reduce node population to about 70.7%; pair connections fall to roughly half.
+    nodes = Array.from({ length: Math.round(baseCount * 3 * 0.7071) }, () => ({
       x: rand(0, width),
       y: rand(0, height),
       vx: rand(-0.20, 0.20),
