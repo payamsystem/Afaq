@@ -68,3 +68,10 @@
 شاخهٔ اصلی توسعه و نگهداری: `main`
 
 این README نمای کلی مخزن است؛ برای جزئیات عملیاتی، محدودیت‌های انتقال و مراحل نصب، راهنمای نصب را مبنا قرار دهید.
+
+
+## Project management and documentation
+
+- [Project roadmap](docs/PROJECT-ROADMAP.md)
+- [Wiki-style knowledge base](docs/WIKI-INDEX.md)
+- [Open Issues](../../Afaq/issues)
