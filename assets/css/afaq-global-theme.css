@@ -415,3 +415,39 @@ body.afaq-global-theme .auth-card .status-icon {
 @media (max-width: 600px) {
     body.afaq-global-theme .auth-card { padding: 34px 22px; }
 }
+
+
+/* Keep standalone content above the fixed canvas. */
+body.afaq-global-theme > .container,
+body.afaq-global-theme > main,
+body.afaq-global-theme .auth-card {
+    position: relative;
+    z-index: 1;
+}
+body.afaq-global-theme .auth-theme-toggle { position: fixed; z-index: 5; }
+.main-wrapper .au-row,
+.main-wrapper .ad-user-row,
+.main-wrapper .ad-sys-row,
+.main-wrapper .ad-quick-item,
+.main-wrapper .pf-info-row,
+.main-wrapper .pf-field,
+.main-wrapper .nt-card-footer {
+    color: var(--ds-text);
+    border-color: var(--ds-border) !important;
+}
+.main-wrapper .au-row,
+.main-wrapper .ad-user-row,
+.main-wrapper .ad-sys-row {
+    background: rgba(18, 45, 70, .42);
+}
+.main-wrapper .au-row:hover,
+.main-wrapper .ad-user-row:hover,
+.main-wrapper .ad-quick-item:hover {
+    background: rgba(93, 176, 204, .12) !important;
+}
+.main-wrapper .ad-quick-title,
+.main-wrapper .ad-user-name,
+.main-wrapper .ad-sys-row .value,
+.main-wrapper .pf-info-row .value {
+    color: var(--ds-text) !important;
+}
