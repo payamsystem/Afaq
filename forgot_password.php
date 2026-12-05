@@ -118,7 +118,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
     <link href="assets/vendor/vazirmatn.css" rel="stylesheet">
 
     
-    <link rel="stylesheet" href="auth-modern.css?v=6">
+    <link rel="stylesheet" href="auth-modern.css?v=7">
 </head>
 <body>
 <canvas id="network-bg" aria-hidden="true"></canvas>
@@ -213,6 +213,6 @@ document.querySelectorAll('.auth-form-side form').forEach(function(form) {
 </script>
 
 <footer class="auth-page-footer">با <span class="heart">♥</span> از همراهی شما سپاسگزاریم <span class="footer-separator">·</span> <strong>آفاق | نسخه ۲.۰</strong></footer>
-<script src="auth-network.js?v=1" defer></script>
+<script src="auth-network.js?v=2" defer></script>
 </body>
 </html>
