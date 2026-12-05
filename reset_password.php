@@ -119,7 +119,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
     <link href="assets/vendor/vazirmatn.css" rel="stylesheet">
 
     
-    <link rel="stylesheet" href="auth-modern.css?v=5">
+    <link rel="stylesheet" href="auth-modern.css?v=6">
 </head>
 <body>
 <div class="auth-blob b1"></div>
@@ -134,30 +134,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
 <div class="auth-wrapper">
     <div class="auth-container">
 
-        <div class="auth-brand">
-            <div class="auth-brand-logo">
-                <svg class="afaq-mark" viewBox="0 0 64 64" role="img" aria-label="نشان آفاق" xmlns="http://www.w3.org/2000/svg">
-                    <defs><linearGradient id="afaqMarkBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3989e8"/><stop offset="1" stop-color="#174f9d"/></linearGradient></defs>
-                    <circle cx="45" cy="15" r="8" fill="#f6ad4d"/>
-                    <path d="M5 48 22 22l10 14 8-11 19 23H5Z" fill="url(#afaqMarkBlue)"/>
-                    <path d="m22 22 5 7-5-2-4 5 4-10Z" fill="#fff" opacity=".92"/>
-                    <path d="M8 53c13-7 28-7 47-1" fill="none" stroke="#f6ad4d" stroke-width="3.5" stroke-linecap="round"/>
-                  </svg>
-                <span>آفاق<small>مدیریت هوشمند، برنامه‌ریزی بهتر</small></span>
-            </div>
-            <div class="auth-brand-body">
-                <h2>رمز جدید، شروع تازه</h2>
-                <p>یه رمز قوی انتخاب کن و دوباره به حساب کاربری خودت دسترسی پیدا کن.</p>
-            </div>
-            <ul class="auth-features">
-                    <li><i class="bi bi-shield-check"></i> امن و مطمئن</li>
-                    <li><i class="bi bi-lightning-charge"></i> سریع و کارآمد</li>
-                    <li><i class="bi bi-headset"></i> پشتیبانی حرفه‌ای</li>
-                </ul>
-            <div class="auth-brand-footer">
-                © <?= jdate('Y') ?> — <?= e($siteName) ?>
-            </div>
-        </div>
+        
 
         <div class="auth-form-side">
             <div class="auth-form-avatar" aria-hidden="true"></div>
@@ -276,5 +253,6 @@ document.querySelectorAll('.auth-form-side form').forEach(function(form) {
 </script>
 
 <footer class="auth-page-footer">با <span class="heart">♥</span> از همراهی شما سپاسگزاریم <span class="footer-separator">·</span> <strong>آفاق | نسخه ۲.۰</strong></footer>
+<script src="auth-motion.js?v=1" defer></script>
 </body>
 </html>
