@@ -1,0 +1,33 @@
+name: پیشنهاد قابلیت
+description: پیشنهاد بهبود یا قابلیت جدید برای آفاق
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: مسئله یا نیاز
+      description: چه نیازی وجود دارد که اکنون به‌خوبی پوشش داده نمی‌شود؟
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: راهکار پیشنهادی
+      description: قابلیت پیشنهادی چگونه باید کار کند؟
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: گزینه‌های جایگزین
+      validations:
+        required: false
+  - type: textarea
+    id: impact
+    attributes:
+      label: اثر و اولویت
+      description: کاربران، ماژول‌ها و سناریوهای متأثر را توضیح دهید.
+      validations:
+        required: false
