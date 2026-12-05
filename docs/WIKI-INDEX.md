@@ -9,7 +9,7 @@
 - [امنیت](../SECURITY.md)
 - [پشتیبانی](../SUPPORT.md)
 - [گردش کار Git و استقرار](GIT-WORKFLOW.md)
-- [Issueهای باز](../issues)
+- [Issueهای باز](https://github.com/payamsystem/Afaq/issues)
 
 ## نگهداری
 پیش از استقرار، backup بگیرید؛ تنظیمات واقعی و credentialها را خارج از Git نگه دارید؛ تغییرات را از طریق Pull Request و CI وارد کنید.
