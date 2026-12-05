@@ -49,8 +49,10 @@ td,th{padding:10px;border-bottom:1px solid #eee;text-align:right}
 .ok{color:green;font-weight:bold}.bad{color:#c62828;font-weight:bold}
 small{color:#777}
 </style>
+<link rel="stylesheet" href="../assets/css/afaq-global-theme.css?v=<?= @filemtime(__DIR__ . '/../assets/css/afaq-global-theme.css') ?: time() ?>">
 </head>
-<body>
+<body class="afaq-global-theme">
+<canvas id="network-bg" aria-hidden="true"></canvas>
 <main>
 <h1>گزارش بررسی سلامت FCS</h1>
 <p>این گزارش فقط اطلاعات را می‌خواند و هیچ تغییری در سیستم ایجاد نمی‌کند.</p>
@@ -124,5 +126,6 @@ small{color:#777}
 <h2>پایان بررسی</h2>
 <p>گزارش با موفقیت تولید شد.</p>
 </main>
+<script src="../auth-network.js?v=3" defer></script>
 </body>
 </html>
