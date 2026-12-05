@@ -57,8 +57,11 @@
   function draw(delta, staticFrame) {
     ctx.clearRect(0, 0, width, height);
 
-    const connectionDistance = width < 700 ? 108 : 132;
-    const mouseDistance = 158;
+    // A 0.7071 distance multiplier yields approximately half as many links
+    // in a uniformly distributed 2D network, while preserving node count.
+    const lineDensityScale = 0.7071;
+    const connectionDistance = (width < 700 ? 108 : 132) * lineDensityScale;
+    const mouseDistance = 158 * lineDensityScale;
     const step = staticFrame ? 0 : Math.min(delta / 16.67, 1.8);
     const mouseDistanceSquared = mouseDistance * mouseDistance;
 
