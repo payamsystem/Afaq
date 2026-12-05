@@ -288,8 +288,11 @@ try {
         a{display:inline-block;text-decoration:none;padding:13px 20px;border-radius:10px;color:#fff;font-weight:bold}
         .vcf{background:#198754}.csv{background:#0d6efd}.back{background:#64748b}
       </style>
+      <link rel="stylesheet" href="assets/css/afaq-global-theme.css?v=<?= @filemtime(__DIR__ . '/assets/css/afaq-global-theme.css') ?: time() ?>">
     </head>
-    <body><main class="wrap">
+    <body class="afaq-global-theme">
+      <canvas id="network-bg" aria-hidden="true"></canvas>
+      <main class="wrap">
       <h2>خروجی گرفتن از مخاطبین</h2>
       <p class="muted">تعداد <strong><?= number_format($count) ?></strong> مخاطب فعال آماده خروجی است. اطلاعات چند شماره، ایمیل، آدرس و پیوندهای ثبت‌شده نیز در خروجی قرار می‌گیرند.</p>
       <div class="actions">
@@ -297,7 +300,7 @@ try {
         <a class="csv" href="<?= htmlspecialchars($csvUrl, ENT_QUOTES, 'UTF-8') ?>">دانلود CSV (برای Excel)</a>
         <a class="back" href="contacts.php">بازگشت به مخاطبین</a>
       </div>
-    </main></body></html>
+    </main><script src="auth-network.js?v=3" defer></script></body></html>
     <?php
 } catch (Throwable $e) {
     error_log('Contacts export error: ' . $e->getMessage());
