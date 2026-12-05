@@ -256,5 +256,7 @@ document.addEventListener('shown.bs.modal', function() {
     <?= $GLOBALS['__query_count'] ?> queries · <?= round(microtime(true) - $_SERVER['REQUEST_TIME_FLOAT'], 3) ?>s
 </div>
 <?php endif; ?>
+<script src="<?= $base ?? '' ?>auth-network.js?v=3" defer></script>
+
 </body>
 </html>
