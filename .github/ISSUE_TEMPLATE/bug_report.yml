@@ -1,0 +1,45 @@
+name: گزارش خطا
+description: گزارش یک خطا یا رفتار غیرمنتظره در آفاق
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        لطفاً از درج رمز، توکن، اطلاعات شخصی یا دادهٔ واقعی کاربران خودداری کنید.
+  - type: textarea
+    id: summary
+    attributes:
+      label: شرح خطا
+      description: چه اتفاقی افتاده است؟
+      placeholder: شرح روشن و کوتاه خطا
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: مراحل بازتولید
+      description: مراحل شماره‌گذاری‌شده برای مشاهدهٔ خطا
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: رفتار مورد انتظار
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: محیط اجرا
+      description: نسخه PHP، پایگاه داده، مرورگر و سیستم‌عامل
+    validations:
+      required: false
+  - type: textarea
+    id: evidence
+    attributes:
+      label: پیام خطا یا تصویر
+      description: قبل از ارسال، اطلاعات محرمانه را حذف کنید.
+    validations:
+      required: false
