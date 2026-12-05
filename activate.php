@@ -119,8 +119,11 @@ $isError = (bool)$error;
         }
         .auth-theme-toggle:hover { background: rgba(255,255,255,.2); transform: scale(1.05); }
     </style>
+    <link rel="stylesheet" href="auth-modern.css?v=7">
+    <link rel="stylesheet" href="assets/css/afaq-global-theme.css?v=<?= @filemtime(__DIR__ . '/assets/css/afaq-global-theme.css') ?: time() ?>">
 </head>
-<body>
+<body class="afaq-global-theme">
+<canvas id="network-bg" aria-hidden="true"></canvas>
 <div class="auth-blob b1"></div>
 <div class="auth-blob b2"></div>
 <div class="auth-dots"></div>
@@ -172,5 +175,6 @@ $isError = (bool)$error;
 })();
 </script>
 
+<script src="auth-network.js?v=3" defer></script>
 </body>
 </html>

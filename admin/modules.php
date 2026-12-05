@@ -118,8 +118,10 @@ button{border:0;border-radius:7px;padding:7px 12px;margin:2px;cursor:pointer;fon
 .empty{color:#98a2b3;text-align:center;padding:20px}
 @media(max-width:600px){body{padding:12px}.panel{padding:13px}h1{font-size:20px}}
 </style>
+<link rel="stylesheet" href="../assets/css/afaq-global-theme.css?v=<?= @filemtime(__DIR__ . '/../assets/css/afaq-global-theme.css') ?: time() ?>">
 </head>
-<body>
+<body class="afaq-global-theme">
+<canvas id="network-bg" aria-hidden="true"></canvas>
 <div class="container">
 
 <div class="header">
@@ -233,5 +235,6 @@ button{border:0;border-radius:7px;padding:7px 12px;margin:2px;cursor:pointer;fon
 <?php endif; ?>
 
 </div>
+<script src="../auth-network.js?v=3" defer></script>
 </body>
 </html>
