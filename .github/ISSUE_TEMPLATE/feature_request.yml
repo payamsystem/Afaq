@@ -22,12 +22,12 @@ body:
     id: alternatives
     attributes:
       label: گزینه‌های جایگزین
-      validations:
-        required: false
+    validations:
+      required: false
   - type: textarea
     id: impact
     attributes:
       label: اثر و اولویت
       description: کاربران، ماژول‌ها و سناریوهای متأثر را توضیح دهید.
-      validations:
-        required: false
+    validations:
+      required: false
