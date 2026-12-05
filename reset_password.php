@@ -122,10 +122,7 @@ $siteName = function_exists('siteName') ? siteName() : 'دفتر کار من';
     <link rel="stylesheet" href="auth-modern.css?v=6">
 </head>
 <body>
-<div class="auth-blob b1"></div>
-<div class="auth-blob b2"></div>
-<div class="auth-blob b3"></div>
-<div class="auth-dots"></div>
+<canvas id="network-bg" aria-hidden="true"></canvas>
 
 <button type="button" class="auth-theme-toggle" id="themeToggle" title="تغییر تم">
     <i class="bi bi-moon-stars"></i>
@@ -253,6 +250,6 @@ document.querySelectorAll('.auth-form-side form').forEach(function(form) {
 </script>
 
 <footer class="auth-page-footer">با <span class="heart">♥</span> از همراهی شما سپاسگزاریم <span class="footer-separator">·</span> <strong>آفاق | نسخه ۲.۰</strong></footer>
-<script src="auth-motion.js?v=1" defer></script>
+<script src="auth-network.js?v=1" defer></script>
 </body>
 </html>
