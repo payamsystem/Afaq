@@ -1,5 +1,9 @@
 # آفاق | Afaq
 
+[فارسی](README.md) · [English](README.en.md)
+
+![PHP quality checks](https://github.com/payamsystem/Afaq/actions/workflows/php-lint.yml/badge.svg?branch=main)
+
 آفاق یک سامانهٔ تحت وب PHP برای مدیریت کارهای شخصی و اطلاعات روزمره است. این مخزن سورس برنامه و مستندات نصب و نگهداری آن را نگه می‌دارد.
 
 ## بخش‌های اصلی
