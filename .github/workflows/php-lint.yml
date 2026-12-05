@@ -1,18 +1,33 @@
-name: PHP syntax checks
+name: PHP quality checks
 
 on:
   pull_request:
+    branches:
+      - main
   push:
     branches:
       - main
-      - fix/all-remaining-prs
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: php-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   php-lint:
+    name: PHP syntax (PHP ${{ matrix.php-version }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version:
+          - '8.0'
+          - '8.3'
+          - '8.4'
+
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -22,30 +37,38 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: ${{ matrix.php-version }}
           coverage: none
 
-      - name: Lint changed PHP files
+      - name: Lint all tracked PHP files
         shell: bash
         run: |
           set -euo pipefail
-          git fetch origin main
-          mapfile -t files < <(git diff --name-only --diff-filter=ACMR origin/main...HEAD -- '*.php')
-          if (("${#files[@]}" == 0)); then
-            echo "No changed PHP files to lint."
-            exit 0
-          fi
-          for file in "${files[@]}"; do
+          count=0
+          while IFS= read -r -d '' file; do
             echo "Linting: $file"
             php -l "$file"
-          done
-      - name: Validate changed JSON manifests
+            count=$((count + 1))
+          done < <(git ls-files -z -- '*.php')
+          echo "Successfully linted $count PHP files."
+
+      - name: Validate all tracked JSON files
         shell: bash
         run: |
           set -euo pipefail
-          git fetch origin main
-          mapfile -t files < <(git diff --name-only --diff-filter=ACMR origin/main...HEAD -- '*.json')
-          for file in "${files[@]}"; do
-            echo "Validating JSON: $file"
-            python -m json.tool "$file" >/dev/null
-          done
+          python - <<'PY'
+          import json
+          import subprocess
+
+          paths = subprocess.check_output(
+              ["git", "ls-files", "-z", "--", "*.json"]
+          ).decode().split("\0")
+          paths = [path for path in paths if path]
+
+          for path in paths:
+              print(f"Validating JSON: {path}")
+              with open(path, "r", encoding="utf-8") as source:
+                  json.load(source)
+
+          print(f"Successfully validated {len(paths)} JSON files.")
+          PY
