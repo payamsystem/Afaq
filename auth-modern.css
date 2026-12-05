@@ -840,3 +840,176 @@ body {
 @media(prefers-reduced-motion:reduce) {
   .auth-brand::before,.auth-brand-body::before { animation:none!important; }
 }
+
+
+/* -------------------------------------------------------------------------
+   Centered Afaq auth — full-screen interactive night atmosphere.
+   The former left branding panel is intentionally removed on every auth page.
+   ------------------------------------------------------------------------- */
+html, body { min-height:100%; }
+body {
+  position:relative;
+  isolation:isolate;
+  min-height:100vh;
+  min-height:100svh;
+  overflow-x:hidden;
+  background:
+    radial-gradient(ellipse at 50% 112%,rgba(24,105,143,.25),transparent 44%),
+    radial-gradient(ellipse at 7% 9%,rgba(27,128,150,.22),transparent 34%),
+    radial-gradient(ellipse at 92% 18%,rgba(59,83,164,.22),transparent 37%),
+    linear-gradient(135deg,#050e20 0%,#091a32 43%,#101b3a 72%,#071426 100%) !important;
+}
+body::before {
+  content:"";
+  position:fixed;
+  z-index:-1;
+  inset:0;
+  pointer-events:none;
+  opacity:.46;
+  background-image:
+    radial-gradient(circle,rgba(225,244,255,.82) 0 1px,transparent 1.5px),
+    radial-gradient(circle,rgba(168,222,244,.65) 0 .8px,transparent 1.4px),
+    radial-gradient(circle,rgba(255,255,255,.42) 0 .7px,transparent 1.3px);
+  background-size:113px 127px,173px 181px,239px 211px;
+  background-position:17px 23px,71px 49px,31px 103px;
+  animation:afaq-star-drift 105s linear infinite;
+}
+.auth-blob {
+  position:fixed!important;
+  z-index:-1!important;
+  display:block!important;
+  width:clamp(230px,36vw,540px)!important;
+  height:clamp(230px,36vw,540px)!important;
+  border:0!important;
+  border-radius:50%!important;
+  filter:blur(75px)!important;
+  opacity:.3!important;
+  pointer-events:none!important;
+  will-change:translate;
+  transition:translate .24s ease-out;
+}
+.auth-blob.b1 {
+  top:-17%;
+  left:-9%;
+  background:radial-gradient(circle,rgba(35,181,190,.9) 0%,rgba(28,124,170,.38) 42%,transparent 72%)!important;
+  animation:afaq-orb-breathe 17s ease-in-out infinite alternate;
+}
+.auth-blob.b2 {
+  top:23%;
+  right:-17%;
+  background:radial-gradient(circle,rgba(91,105,218,.88) 0%,rgba(73,80,170,.36) 45%,transparent 73%)!important;
+  animation:afaq-orb-breathe 21s 2s ease-in-out infinite alternate-reverse;
+}
+.auth-blob.b3 {
+  bottom:-32%;
+  left:28%;
+  background:radial-gradient(circle,rgba(26,146,164,.78) 0%,rgba(34,93,145,.32) 48%,transparent 74%)!important;
+  animation:afaq-orb-breathe 24s 1s ease-in-out infinite alternate;
+}
+.auth-dots {
+  position:fixed!important;
+  z-index:-1!important;
+  inset:0!important;
+  display:block!important;
+  opacity:.14!important;
+  pointer-events:none!important;
+  background:radial-gradient(circle,rgba(218,239,255,.9) 0 1px,transparent 1.4px) 0 0/29px 29px!important;
+  mask-image:radial-gradient(ellipse at center,black 0%,transparent 78%);
+  -webkit-mask-image:radial-gradient(ellipse at center,black 0%,transparent 78%);
+}
+.auth-wrapper {
+  position:relative;
+  z-index:1;
+  flex:1 0 auto;
+  display:grid!important;
+  place-items:center!important;
+  width:100%;
+  min-height:calc(100vh - 62px);
+  min-height:calc(100svh - 62px);
+  padding:clamp(24px,5vh,56px) 18px!important;
+}
+.auth-container {
+  display:block!important;
+  width:min(100%,540px)!important;
+  min-height:0!important;
+  margin:0 auto!important;
+  overflow:visible!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:28px!important;
+  box-shadow:0 28px 90px rgba(0,0,0,.32),0 0 0 1px rgba(185,224,255,.12)!important;
+}
+.auth-brand { display:none!important; }
+.auth-form-side {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  width:100%;
+  min-width:0;
+  min-height:0!important;
+  margin:0!important;
+  padding:76px clamp(28px,6vw,58px) 46px!important;
+  border:1px solid rgba(226,241,255,.72)!important;
+  border-radius:28px!important;
+  background:rgba(246,251,255,.94)!important;
+  box-shadow:0 22px 65px rgba(0,8,24,.24),inset 0 1px 0 rgba(255,255,255,.9)!important;
+  backdrop-filter:blur(26px) saturate(1.18)!important;
+  -webkit-backdrop-filter:blur(26px) saturate(1.18)!important;
+}
+.auth-form-avatar {
+  top:-34px;
+  right:calc(50% - 34px);
+  box-shadow:0 10px 28px rgba(31,130,176,.3),0 0 0 8px rgba(210,238,255,.12)!important;
+}
+.auth-form-header { margin-bottom:28px!important; }
+.auth-page-footer {
+  z-index:1;
+  flex:0 0 auto;
+  min-height:62px;
+  color:rgba(211,231,247,.76)!important;
+  background:rgba(3,12,26,.2)!important;
+}
+.auth-page-footer strong { color:#e4f2ff!important; }
+.auth-page-footer::before { display:none; }
+.auth-theme-toggle {
+  z-index:5;
+  color:#e8f7ff!important;
+  background:rgba(12,31,55,.72)!important;
+  border-color:rgba(191,225,255,.2)!important;
+  box-shadow:0 8px 26px rgba(0,0,0,.22)!important;
+}
+[data-bs-theme="dark"] .auth-form-side {
+  background:rgba(13,27,48,.94)!important;
+  border-color:rgba(188,220,249,.18)!important;
+}
+[data-bs-theme="dark"] .auth-form-avatar { border-color:#172c49!important; }
+[data-bs-theme="dark"] .auth-form-header h1,
+[data-bs-theme="dark"] .auth-field label { color:#edf6ff!important; }
+[data-bs-theme="dark"] .auth-form-header p,
+[data-bs-theme="dark"] .auth-row,
+[data-bs-theme="dark"] .auth-footer-text { color:#b3c6dc!important; }
+[data-bs-theme="dark"] .auth-input-wrap input {
+  color:#edf6ff!important;
+  background:rgba(7,21,39,.88)!important;
+  border-color:#344c6b!important;
+}
+[data-bs-theme="dark"] .auth-input-wrap input:focus { background:#102744!important; }
+@media(max-width:560px) {
+  .auth-wrapper { min-height:calc(100svh - 48px); padding:66px 13px 22px!important; }
+  .auth-container { width:min(100%,460px)!important; border-radius:22px!important; }
+  .auth-form-side { padding:58px 22px 32px!important; border-radius:22px!important; }
+  .auth-form-header { margin-bottom:22px!important; }
+  .auth-page-footer { min-height:48px; padding:10px 12px; }
+  .auth-blob { filter:blur(58px)!important; opacity:.24!important; }
+}
+@keyframes afaq-star-drift {
+  from { background-position:17px 23px,71px 49px,31px 103px; }
+  to { background-position:17px -210px,71px -310px,31px -170px; }
+}
+@keyframes afaq-orb-breathe {
+  0% { opacity:.22; scale:.94; }
+  100% { opacity:.38; scale:1.08; }
+}
+@media(prefers-reduced-motion:reduce) {
+  body::before,.auth-blob { animation:none!important; transition:none!important; }
+}
