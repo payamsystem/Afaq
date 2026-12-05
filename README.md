@@ -74,4 +74,4 @@
 
 - [Project roadmap](docs/PROJECT-ROADMAP.md)
 - [Wiki-style knowledge base](docs/WIKI-INDEX.md)
-- [Open Issues](../../Afaq/issues)
+- [Open Issues](https://github.com/payamsystem/Afaq/issues)
