@@ -29,6 +29,7 @@
 # Diagnostic endpoints
 /core-test.php
 /module-manager-test.php
+/core-verify.php
 /admin/test_simple.php
 
 # Editor and OS files
