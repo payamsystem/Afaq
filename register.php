@@ -335,6 +335,6 @@ document.querySelectorAll('.auth-form-side form').forEach(function(form) {
 </script>
 
 <footer class="auth-page-footer">با <span class="heart">♥</span> از همراهی شما سپاسگزاریم <span class="footer-separator">·</span> <strong>آفاق | نسخه ۲.۰</strong></footer>
-<script src="auth-network.js?v=2" defer></script>
+<script src="auth-network.js?v=3" defer></script>
 </body>
 </html>
