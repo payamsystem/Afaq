@@ -1013,3 +1013,23 @@ body::before {
 @media(prefers-reduced-motion:reduce) {
   body::before,.auth-blob { animation:none!important; transition:none!important; }
 }
+
+
+/* Madar-inspired interactive network canvas for Afaq authentication pages. */
+#network-bg {
+  position:fixed;
+  inset:0;
+  z-index:0;
+  display:block;
+  width:100%;
+  height:100%;
+  opacity:.62;
+  pointer-events:none;
+}
+.auth-blob,.auth-dots { display:none!important; }
+body::before { display:none!important; }
+.auth-wrapper,.auth-page-footer { position:relative; z-index:1; }
+.auth-theme-toggle { z-index:5; }
+@media(prefers-reduced-motion:reduce) {
+  #network-bg { opacity:.34; }
+}
