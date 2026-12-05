@@ -94,6 +94,9 @@ if (!empty($current_page)) {
     <link rel="stylesheet" href="<?= $base ?>assets/css/pages/<?= e($current_page) ?>.css?v=<?= $pageCssVersion ?>">
     <?php endif; ?>
 
+    <!-- Global Afaq glass/network theme -->
+    <link rel="stylesheet" href="<?= $base ?>assets/css/afaq-global-theme.css?v=<?= @filemtime(__DIR__ . '/../assets/css/afaq-global-theme.css') ?: time() ?>">
+
     <style>
         body {
             font-family: Vazirmatn, Tahoma, sans-serif;
@@ -102,6 +105,7 @@ if (!empty($current_page)) {
     </style>
 </head>
 <body>
+<canvas id="network-bg" aria-hidden="true"></canvas>
 <?php if (function_exists('isLoggedIn') && isLoggedIn()): ?>
 
 <div class="sb-backdrop" id="sbBackdrop"></div>
