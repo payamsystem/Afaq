@@ -20,7 +20,7 @@
 
 ## پیش‌نیازهای اجرا
 
-- PHP 8.0 یا بالاتر
+- PHP 8.1 یا بالاتر (PHP 8.3 یا 8.4 برای استقرار جدید توصیه می‌شود)
 - MySQL یا MariaDB
 - افزونه‌های PHP: `pdo_mysql`، `mbstring`، `fileinfo`، `openssl` و `calendar`
 - HTTPS
